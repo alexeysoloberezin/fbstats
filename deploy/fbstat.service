@@ -1,0 +1,18 @@
+[Unit]
+Description=FB DevStats API
+After=network.target
+
+[Service]
+User=fbstat
+WorkingDirectory=/opt/fbstat
+ExecStart=/usr/bin/env node /opt/fbstat/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/fbstat/data
+
+[Install]
+WantedBy=multi-user.target

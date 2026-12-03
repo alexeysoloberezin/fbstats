@@ -1,0 +1,6 @@
+.env
+.token.json
+.binom.json
+.binom-map.json
+node_modules
+.batches.json

@@ -1,0 +1,11 @@
+.env
+.env.*
+.token.json
+.binom.json
+.binom-map.json
+.batches.json
+node_modules
+Claude outputs
+dev.bat
+deploy
+*.tar.gz
