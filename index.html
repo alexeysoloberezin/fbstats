@@ -73,7 +73,10 @@ td.acc.one{max-width:none;padding-top:13px;padding-bottom:13px}
 td.acc .ln{display:flex;align-items:center;gap:12px;white-space:nowrap}
 td.acc .ln b{display:inline;font-weight:600}
 td.acc .ln small{color:var(--ink3);font:400 11px var(--mono);margin-left:4px}
-td.acc .ln .tog{flex:none}
+td.acc .ln .tog{flex:none;width:26px;height:15px}
+td.acc .ln .tog i{width:11px;height:11px;top:2px;left:2px}
+td.acc .ln .tog.on i{left:13px}
+td.acc .ln .st{font-size:11px;padding:1px 8px}
 td.acc .ln .ch{flex:none;width:12px;text-align:center;color:var(--ink3);font-size:11px}
 .btn:disabled{opacity:.5;cursor:default}
 .stamp{font:400 12px var(--mono);color:var(--ink2)}
@@ -1166,6 +1169,20 @@ async function loadBatchLive(force){
   }catch(e){S.blerr=e.message;}
   S.blload=false;if(S.page==='batches')render();
 }
+function acctSummary(a){
+  if(a.status!==1)return '';
+  const d=S.live&&S.live[a.id];
+  if(!d)return S.blload?'<small>загружаю…</small>':'';
+  if(d.error)return '<span class="st bad" title="'+esc(d.error)+'">Ошибка загрузки</span>';
+  const cs=d.campaigns||[];
+  if(!cs.length)return '<span class="st mute">Нет кампаний</span>';
+  let run=0,issue=0,off=0;const why=[];
+  for(const c of cs){const i=campInfo(c);if(i.cls==='run')run++;else if(i.cls==='issue'){issue++;why.push(c.name+(i.why?' — '+i.why:''));}else off++;}
+  return (!run?'<span class="st bad">Не крутит</span>':'')
+    +(run?`<span class="st ok">${run} крутятся</span>`:'')
+    +(issue?`<span class="st warn" title="${esc(why.join('\n'))}">${issue} не крутятся</span>`:'')
+    +(off?`<span class="st mute">${off} выкл.</span>`:'');
+}
 function batchLiveRows(a,nc){
   if(!S.bopen.has(String(a.id)))return '';
   const ex=n=>n>0?`<td colspan="${n}"></td>`:'';
@@ -1244,7 +1261,7 @@ function renderBatchesPage(v){
   h+=`<section><div class="sec-h" style="margin-bottom:12px"><h2>Аккаунты</h2><span>${found.length} · нажмите на аккаунт — кампании, группы и объявления (вкл/выкл)</span></div><div class="card tablewrap"><table style="min-width:${hb?900:700}px"><thead><tr><th class="l">Аккаунт</th><th class="l">BM</th><th class="l">Статус</th><th>Спенд</th><th>Клики FB</th>${hb?'<th>Клики Binom</th><th>Доход</th><th>ROI</th>':''}</tr></thead><tbody>`;
   for(const x of sorted){
     const a=x.a,st=STATUS[a.status]||['Статус '+a.status,'mute'],roi=roiOf(a);
-    h+=`<tr data-ba="${esc(a.id)}" style="cursor:pointer"><td class="acc one"><div class="ln">${tog(a.status===1)}<span class="ch">${S.bopen.has(String(a.id))?'▾':'▸'}</span><b>${esc(a.name)}</b><small>act_${esc(a.id)}</small></div></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
+    h+=`<tr data-ba="${esc(a.id)}" style="cursor:pointer"><td class="acc one"><div class="ln">${tog(a.status===1)}<span class="ch">${S.bopen.has(String(a.id))?'▾':'▸'}</span><b>${esc(a.name)}</b><small>act_${esc(a.id)}</small>${acctSummary(a)}</div></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
     h+=batchLiveRows(a,hb?8:5);
   }
   h+=`</tbody></table></div></section>`;
