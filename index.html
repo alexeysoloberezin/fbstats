@@ -134,6 +134,8 @@ svg text{font:11px var(--mono);fill:var(--ink3)}
 .bl-row.sel{background:#EEF1FF;box-shadow:inset 3px 0 0 var(--accent);color:var(--ink)}
 .bl-row.sel .nm{font-weight:650}
 .bl-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tgp{flex:none;font:600 11px var(--mono);letter-spacing:.03em;padding:3px 9px;border-radius:6px;background:var(--accent);color:#fff}
+.tgp.none{background:var(--line2);color:var(--ink2)}
 .bl-row .cn{flex:none;background:#EDF0F4;color:var(--ink2);font-size:12px;border-radius:999px;padding:2px 10px}
 .bl-row.sel .cn{background:#fff;color:var(--accent)}
 .bl-row .x{border:0;background:transparent;color:inherit;opacity:.45;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
@@ -193,6 +195,15 @@ tfoot td{position:sticky;bottom:0;background:#F6F8FA;font-weight:600;border-top:
 .empty ol{padding-left:20px;color:var(--ink2)}
 .empty li{margin:6px 0}
 .err{color:var(--bad);font-weight:500;margin:8px 0}
+.fgrid{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,2.4fr);gap:14px}
+.fl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fl>span{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.fl>span i{font:400 11px var(--sans,inherit);text-transform:none;letter-spacing:0;color:var(--ink3);margin-left:6px}
+.fl input,.fl textarea{width:100%;box-sizing:border-box;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:500 14px var(--mono);color:var(--ink)}
+.fl textarea{font-size:13px;line-height:1.5;resize:vertical}
+.fl input:focus,.fl textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.fl input::placeholder,.fl textarea::placeholder{color:var(--ink3);font-weight:400}
+@media(max-width:560px){.fgrid{grid-template-columns:1fr}}
 .field{display:flex;gap:8px;margin:12px 0}
 .field input{flex:1;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-family:var(--mono);font-size:13px}
 dialog{border:0;border-radius:14px;padding:24px;width:min(520px,94vw);box-shadow:0 20px 60px #0E1A2455}
@@ -1226,9 +1237,11 @@ function renderBatchesPage(v){
   if(S.bsel2==='new'||(cur&&S.bedit)){
     const isNew=S.bsel2==='new';
     h+=`<div class="card panel" style="padding:16px"><div class="sec-h"><h2>${isNew?'Новая пачка':'Редактировать пачку'}</h2></div>
-      <div class="field"><input id="btagin" list="btaglist" placeholder="Тег (обязательно), например 251" value="${esc(isNew?(S.btag||''):tagOf(cur))}" maxlength="30" autocomplete="off" required style="max-width:240px"><datalist id="btaglist">${tags.filter(t=>t[0]).map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist></div>
-      <div class="field" style="margin-top:0"><input id="bname" placeholder="Название пачки" value="${isNew?'':esc(cur.name)}" autocomplete="off"></div>
-      <textarea id="bids" rows="9" style="width:100%;margin-top:8px;font-family:var(--mono);border:1px solid var(--line);border-radius:9px;padding:10px" placeholder="Список ID аккаунтов, по одному в строке (можно с act_)&#10;123123&#10;3424324&#10;4545">${isNew?'':esc(cur.ids.join('\n'))}</textarea>
+      <div class="fgrid">
+        <label class="fl"><span>Тег <i>обязательно</i></span><input id="btagin" list="btaglist" placeholder="например, 251" value="${esc(isNew?(S.btag||''):tagOf(cur))}" maxlength="30" autocomplete="off" required><datalist id="btaglist">${tags.filter(t=>t[0]).map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist></label>
+        <label class="fl"><span>Название пачки</span><input id="bname" placeholder="например, 03/12 titan" value="${isNew?'':esc(cur.name)}" autocomplete="off"></label>
+      </div>
+      <label class="fl" style="margin-top:14px"><span>ID аккаунтов <i>по одному в строке, можно с act_</i></span><textarea id="bids" rows="9" placeholder="123123&#10;3424324&#10;4545">${isNew?'':esc(cur.ids.join('\n'))}</textarea></label>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn" id="bsave2" type="button">Сохранить</button>${!isNew?'<button class="btn ghost" id="bcancel" type="button">Отмена</button><button class="btn ghost" id="bdelete" type="button" style="margin-left:auto">Удалить пачку</button>':''}<span id="bcount" style="color:var(--ink2)"></span></div></div>`;
     v.innerHTML=h;bindBatches(cur);return;
   }
@@ -1251,7 +1264,7 @@ function renderBatchesPage(v){
   }
   const curs=Object.entries(byCur).sort((x,y)=>y[1].spend-x[1].spend);
   const K=(l,val,s)=>`<div class="card kpi"><label>${l}</label><div class="v">${val}</div><div class="s">${s||''}</div></div>`;
-  h+=`<div class="sec-h" style="align-items:center;gap:14px;margin:6px 0 16px"><h2>${esc(cur.name)}</h2><span style="display:flex;gap:10px"><button class="btn ghost" id="bedit" type="button">Изменить</button><button class="btn danger" id="bdel2" type="button">Удалить пачку</button></span></div><div class="kpis" style="margin-bottom:24px;grid-template-columns:repeat(${Math.min(6,2+Math.max(1,curs.length))},minmax(0,1fr))">`
+  h+=`<div class="sec-h" style="align-items:center;gap:14px;margin:6px 0 16px"><span class="tgp${tagOf(cur)?'':' none'}">${tagOf(cur)?esc(tagOf(cur)):'без тега'}</span><h2>${esc(cur.name)}</h2><span style="display:flex;gap:10px"><button class="btn ghost" id="bedit" type="button">Изменить</button><button class="btn danger" id="bdel2" type="button">Удалить пачку</button></span></div><div class="kpis" style="margin-bottom:24px;grid-template-columns:repeat(${Math.min(6,2+Math.max(1,curs.length))},minmax(0,1fr))">`
     +K('Аккаунтов найдено',found.length+' из '+items.length,missing.length?missing.length+' не найдено':'все найдены')
     +K('Business Manager',byBm.size,'связей по аккаунтам')
     +(curs.length?curs.map(([c,t])=>K('Спенд · '+c,money(t.spend,c),t.n+' акк. · клики FB '+nf(t.lclicks))).join(''):K('Спенд','—',''))
@@ -1276,7 +1289,7 @@ function drawBList(){
   const q=S.bq2.trim().toLowerCase();
   const vis=S.batches.filter(b=>tagOf(b)===S.btag&&(!q||b.name.toLowerCase().includes(q)));
   const live=new Set(S.batches.map(b=>b.id));S.bchk.forEach(i=>{if(!live.has(i))S.bchk.delete(i);});
-  box.innerHTML=vis.length?vis.map(b=>`<div class="bl-row${S.bsel2===b.id?' sel':''}" data-row="${esc(b.id)}"><input type="checkbox" data-chk="${esc(b.id)}" ${S.bchk.has(b.id)?'checked':''}><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="cn">${b.ids.length} акк.</span></div>`).join(''):`<div class="bl-empty">${S.batches.length?(q?'Ничего не найдено':'В этом теге пачек нет'):'Пачек пока нет'}</div>`;
+  box.innerHTML=vis.length?vis.map(b=>`<div class="bl-row${S.bsel2===b.id?' sel':''}" data-row="${esc(b.id)}"><input type="checkbox" data-chk="${esc(b.id)}" ${S.bchk.has(b.id)?'checked':''}><span class="tgp${tagOf(b)?'':' none'}">${tagOf(b)?esc(tagOf(b)):'без тега'}</span><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="cn">${b.ids.length} акк.</span></div>`).join(''):`<div class="bl-empty">${S.batches.length?(q?'Ничего не найдено':'В этом теге пачек нет'):'Пачек пока нет'}</div>`;
   const n=S.bchk.size,db=$('#bdelsel'),al=$('#ball');
   if(db){db.style.display=n?'':'none';db.textContent='Удалить выбранные ('+n+')';}
   if(al){al.checked=vis.length>0&&vis.every(b=>S.bchk.has(b.id));al.indeterminate=!al.checked&&vis.some(b=>S.bchk.has(b.id));}
