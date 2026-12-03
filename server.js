@@ -659,6 +659,7 @@ const handle = async (req, res) => {
         const clean = j.slice(0, 200).map(b => ({
           id: String(b.id || '').replace(/[^\w-]/g, '').slice(0, 40),
           name: String(b.name || 'Пачка').slice(0, 80),
+          tag: String(b.tag || '').trim().slice(0, 30),
           ids: [...new Set((Array.isArray(b.ids) ? b.ids : []).map(x => String(x).replace(/^act_/i, '')).filter(x => /^\d{5,}$/.test(x)))],
         })).filter(b => b.id);
         fs.writeFileSync(BATCH_FILE, JSON.stringify(clean));
