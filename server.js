@@ -24,6 +24,7 @@ const TOKEN_FILE = path.join(__dirname, '.token.json');
 // Защита от частых запросов
 const CACHE_TTL = 5 * 60 * 1000;       // свежие данные не перезапрашиваем 5 минут
 const FORCE_MIN = 60 * 1000;           // ручное «Обновить» не чаще раза в минуту на период
+const BM_CONC = +process.env.BM_CONC || 4; // сколько BM грузим одновременно
 const RATE_PAUSE_DEFAULT = 10 * 60 * 1000; // пауза после лимита Meta, если Meta не назвала срок
 
 // ---------- хранение токена ----------
@@ -212,22 +213,37 @@ async function getData(token, period, force) {
   const bms = await all(`${G}/me/businesses?` + qs(token, { fields: 'id,name,verification_status', limit: 100 }));
   const seen = new Set(), accounts = [], businesses = [], errors = [];
   let stop = false;
-  for (const bm of bms) {
-    if (stop) break;
-    const rows = [];
-    for (const rel of ['owned', 'client']) {
-      try {
-        const list = await all(`${G}/${bm.id}/${rel}_ad_accounts?` + qs(token, { fields: f, limit: 25 }));
-        for (const a of list) if (!seen.has(a.account_id)) { seen.add(a.account_id); rows.push(shape(a, bm, rel)); }
-      } catch (e) {
-        const err = mapErr(e);
-        errors.push({ bm: bm.name, ...describe(err) });
-        if (RATE.has(err.code) || err.code === 'blocked' || err.code === 190 || err.code === 'network') { stop = true; break; }
-      }
+  const t0 = Date.now();
+  // BM обрабатываем параллельно (пул из BM_CONC), owned/client внутри BM тоже параллельно.
+  // Результаты складываем по индексу, чтобы порядок BM остался прежним.
+  const results = new Array(bms.length);
+  let next = 0;
+  const bmWorker = async () => {
+    while (!stop && next < bms.length) {
+      const i = next++, bm = bms[i];
+      const parts = await Promise.all(['owned', 'client'].map(async rel => {
+        try {
+          return { rel, list: await all(`${G}/${bm.id}/${rel}_ad_accounts?` + qs(token, { fields: f, limit: 25 })) };
+        } catch (e) {
+          const err = mapErr(e);
+          errors.push({ bm: bm.name, ...describe(err) });
+          if (RATE.has(err.code) || err.code === 'blocked' || err.code === 190 || err.code === 'network') stop = true;
+          return { rel, list: [] };
+        }
+      }));
+      results[i] = { bm, parts };
     }
+  };
+  await Promise.all(Array.from({ length: BM_CONC }, bmWorker));
+  for (const r of results) {
+    if (!r) continue;
+    const rows = [];
+    for (const { rel, list } of r.parts)
+      for (const a of list) if (!seen.has(a.account_id)) { seen.add(a.account_id); rows.push(shape(a, r.bm, rel)); }
     accounts.push(...rows);
-    businesses.push({ id: bm.id, name: bm.name, verification: bm.verification_status || '', count: rows.length });
+    businesses.push({ id: r.bm.id, name: r.bm.name, verification: r.bm.verification_status || '', count: rows.length });
   }
+  console.log(`[getData] ${period}: ${bms.length} BM, ${accounts.length} акк., ${Date.now() - t0} мс`);
   if (!stop) {
     try {
       const list = await all(`${G}/me/adaccounts?` + qs(token, { fields: f, limit: 25 }));
@@ -242,6 +258,51 @@ async function getData(token, period, force) {
   }
   if (!stop) cache.set(ck, { t: Date.now(), data });
   return data;
+}
+
+// ---------- Только выбранные аккаунты (пачка) ----------
+// Без обхода всех BM: один запрос на аккаунт напрямую, с пулом из ACC_CONC параллельных запросов.
+const ACC_CONC = +process.env.ACC_CONC || 5;
+const accCache = new Map(); // token|period|id -> {t, a}
+async function getAccounts(token, period, ids, force) {
+  const ranges = periodRanges(period);
+  const f = accFields({ since: ranges.prev.since, until: ranges.cur.until }) + ',business{id,name}';
+  const ck = id => hsh(token) + '|' + period + '|' + id;
+  const ageOf = id => { const h = accCache.get(ck(id)); return h ? Date.now() - h.t : Infinity; };
+  if (force && ids.length && ids.every(id => ageOf(id) < FORCE_MIN)) {
+    const left = Math.ceil((FORCE_MIN - Math.min(...ids.map(ageOf))) / 1000);
+    return pack(ids.map(id => accCache.get(ck(id)).a), [], { fromCache: true, throttled: true, retryIn: left });
+  }
+  function pack(accounts, errors, extra) {
+    const bm = new Map();
+    for (const a of accounts) { const k = a.bmId || 'personal'; const e = bm.get(k) || { id: k, name: a.bmName, verification: '', count: 0 }; e.count++; bm.set(k, e); }
+    return { period, ranges, updated: new Date().toISOString(), businesses: [...bm.values()], accounts, errors, ...extra };
+  }
+  const out = {}, errors = [];
+  let stop = false, i = 0, fetched = 0;
+  const t0 = Date.now();
+  const worker = async () => {
+    while (!stop && i < ids.length) {
+      const id = ids[i++], hit = accCache.get(ck(id));
+      if (hit && !force && Date.now() - hit.t < CACHE_TTL) { out[id] = hit.a; continue; }
+      try {
+        const a = await graph(`${G}/act_${id}?` + qs(token, { fields: f }));
+        const bm = a.business ? { id: a.business.id, name: a.business.name } : null;
+        const row = shape(a, bm, bm ? 'batch' : 'personal');
+        accCache.set(ck(id), { t: Date.now(), a: row }); out[id] = row; fetched++;
+      } catch (e) {
+        const err = mapErr(e);
+        errors.push({ bm: 'act_' + id, ...describe(err) });
+        if (hit) out[id] = hit.a;
+        if (RATE.has(err.code) || err.code === 'blocked' || err.code === 190 || err.code === 'network') stop = true;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: ACC_CONC }, worker));
+  for (const id of ids) if (!out[id] && accCache.get(ck(id))) out[id] = accCache.get(ck(id)).a;
+  console.log(`[getAccounts] ${period}: ${ids.length} акк., запросов ${fetched}, ${Date.now() - t0} мс`);
+  const blocked = Date.now() < blockedUntil ? { until: blockedUntil, text: 'Meta ограничила запросы. Показаны сохранённые данные.' } : undefined;
+  return pack(ids.map(id => out[id]).filter(Boolean), errors, { fromCache: fetched === 0, blocked });
 }
 
 async function getCampaigns(token, acc, period) {
@@ -651,6 +712,16 @@ const handle = async (req, res) => {
       const t = loadToken();
       if (!t) return send(res, 401, { error: 'no_token' });
       return send(res, 200, await getData(t.token, p, !!u.searchParams.get('force')));
+    }
+    if (u.pathname === '/api/accounts' && req.method === 'POST') {
+      let j; try { j = JSON.parse(await body(req) || '{}'); } catch { return send(res, 400, { error: 'bad json' }); }
+      const ids = [...new Set((Array.isArray(j.ids) ? j.ids : []).map(x => String(x).replace(/^act_/i, '')).filter(x => /^\d{5,}$/.test(x)))].slice(0, 300);
+      if (!ids.length) return send(res, 400, { error: 'Нет ID аккаунтов' });
+      const p = normPeriod(j.period);
+      if (j.demo) { const d = demo(p), set = new Set(ids); return send(res, 200, { ...d, accounts: d.accounts.filter(a => set.has(String(a.id))) }); }
+      const t = loadToken();
+      if (!t) return send(res, 401, { error: 'no_token' });
+      return send(res, 200, await getAccounts(t.token, p, ids, !!j.force));
     }
     if (u.pathname === '/api/live') {
       const items = String(u.searchParams.get('accounts') || '').split(',').map(x => x.split(':')).filter(x => /^\d+$/.test(x[0])).slice(0, 40).map(x => ({ id: x[0], cur: (x[1] || 'USD').toUpperCase().slice(0, 3) }));

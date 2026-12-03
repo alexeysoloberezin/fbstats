@@ -333,7 +333,7 @@ const PERIODS = [['today','Сегодня'],['yesterday','Вчера'],['7d','7 
 const STATUS = {1:['Активен','ok'],2:['Отключён','bad'],3:['Не оплачен','bad'],7:['Проверка риска','warn'],8:['Ожидает расчёта','warn'],9:['Льготный период','warn'],100:['Закрытие','bad'],101:['Закрыт','mute']};
 const REASON = {0:'',1:'нарушение правил рекламы',2:'проверка прав на IP',3:'риск по платежам',4:'серая зона, аккаунт закрыт',5:'проверка на нарушения',6:'нарушение целостности бизнеса',7:'закрыт навсегда',8:'неиспользуемый аккаунт реселлера',9:'неиспользуемый аккаунт',10:'зонтичный аккаунт',11:'нарушение правил Business Manager',15:'аккаунт скомпрометирован'};
 
-const S = { live:null, liveT:null, lload:false, lerr:null, lq:'', lopen:new Set(), lfilt:(['run','issue','off','all'].includes(localStorage.getItem('lfilt'))?localStorage.getItem('lfilt'):'run'), colOpen:false, attOpen:false, page:(['binom','live','batches','export'].includes(localStorage.getItem('page'))?localStorage.getItem('page'):'fb'), bs:{k:'clicks',dir:-1}, bq:'', bact:true, bsel:'', bdet:null, bload:false, bcamp:localStorage.getItem('bcamp')||'', mode:(localStorage.getItem('mode')==='binom'?'binom':'fb'), batches:[], gb:(localStorage.getItem('gbatch')||''), bq2:'', bchk:new Set(), bsel2:localStorage.getItem('bsel2')||'', bedit:false, data:null, period:localStorage.getItem('period')||'7d', cur:null, bm:'all', q:'', filt:'all', sort:{k:'spend',dir:-1}, demo:false, tok:null, loading:false, err:null, showAllAtt:false, nextRefresh:0, binom:null, bstats:null, bmap:{}, berr:null };
+const S = { live:null, liveT:null, lload:false, lerr:null, lq:'', lopen:new Set(), lfilt:(['run','issue','off','all'].includes(localStorage.getItem('lfilt'))?localStorage.getItem('lfilt'):'run'), colOpen:false, attOpen:false, page:(['binom','live','batches','export'].includes(localStorage.getItem('page'))?localStorage.getItem('page'):'batches'), bs:{k:'clicks',dir:-1}, bq:'', bact:true, bsel:'', bdet:null, bload:false, bcamp:localStorage.getItem('bcamp')||'', mode:(localStorage.getItem('mode')==='binom'?'binom':'fb'), batches:[], gb:(localStorage.getItem('gbatch')||''), bq2:'', bchk:new Set(), bsel2:localStorage.getItem('bsel2')||'', bedit:false, bd:null, data:null, period:localStorage.getItem('period')||'7d', cur:null, bm:'all', q:'', filt:'all', sort:{k:'spend',dir:-1}, demo:false, tok:null, loading:false, err:null, showAllAtt:false, nextRefresh:0, binom:null, bstats:null, bmap:{}, berr:null };
 const COOLDOWN=60000; // ручное обновление не чаще раза в минуту
 const clock=ms=>new Date(ms).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
 let toastT;function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4500);}
@@ -382,7 +382,7 @@ function bcells(a){
   return `<td class="num">${nf(a.b.clicks)}</td><td class="num ${d!=null&&Math.abs(d)>25?'warnc':''}">${d==null?'—':(d>0?'+':'')+nf(d,0)+'%'}</td><td class="num">${money(a.b.revenue,S.binom.currency)}</td><td class="num ${r==null?'':r>=0?'up':'down'}">${r==null?'—':(r>0?'+':'')+nf(r,0)+'%'}</td>`;
 }
 function agg(days,from,to){const a={...ZERO};for(const d of days){if(d.d>=from&&d.d<=to){for(const k in ZERO)a[k]+=d[k];}}return a;}
-function enrich(a){const r=S.data.ranges;a.m={cur:agg(a.days,r.cur.since,r.cur.until),prev:agg(a.days,r.prev.since,r.prev.until)};return a;}
+function enrich(a,rr){const r=rr||S.data.ranges;a.m={cur:agg(a.days,r.cur.since,r.cur.until),prev:agg(a.days,r.prev.since,r.prev.until)};return a;}
 const sum=(list,which)=>list.reduce((s,a)=>{const m=a.m[which];for(const k in ZERO)s[k]+=m[k];return s;},{...ZERO});
 const cpl=m=>m.leads>0?m.spend/m.leads:null, cpm=m=>m.imp>0?m.spend/m.imp*1000:null, ctr=m=>m.imp>0?m.clicks/m.imp*100:null, cpc=m=>m.clicks>0?m.spend/m.clicks:null, roas=m=>m.rev>0&&m.spend>0?m.rev/m.spend:null, cpa=m=>m.purch>0?m.spend/m.purch:null;
 
@@ -590,7 +590,7 @@ function renderLivePage(v){
 function renderRail(){
   const nav=$('#nav'),d=S.data;
   const gsel=(S.batches.length&&d&&S.page!=='batches')?`<h6>Пачка</h6><select class="gbsel" id="gbsel" aria-label="Пачка аккаунтов"><option value="">Все аккаунты</option>${S.batches.map(b=>`<option value="${esc(b.id)}" ${S.gb===b.id?'selected':''}>${esc(b.name)} · ${b.ids.length}</option>`).join('')}</select>`:'';
-  let h=gsel+((d||hasB()||true)?`<h6>Раздел</h6><button class="bmbtn" type="button" data-pg="fb" aria-pressed="${S.page==='fb'}"><b>Facebook</b><small>BM и аккаунты</small></button>${d?`<button class="bmbtn" type="button" data-pg="live" aria-pressed="${S.page==='live'}"><b>Кампании</b><small>вкл / доставка</small></button>`:''}${hasB()?`<button class="bmbtn" type="button" data-pg="binom" aria-pressed="${S.page==='binom'}"><b>Binom</b><small>только трекер</small></button>`:''}${d?`<button class="bmbtn" type="button" data-pg="batches" aria-pressed="${S.page==='batches'}"><b>Пачки</b><small>группы аккаунтов</small></button>`:''}<button class="bmbtn" type="button" data-pg="export" aria-pressed="${S.page==='export'}"><b>Экспорт</b><small>выгрузка спендов</small></button>`:'');
+  let h=gsel+((d||hasB()||true)?`<h6>Раздел</h6>${(d||(S.tok&&S.tok.has)||S.demo)?`<button class="bmbtn" type="button" data-pg="batches" aria-pressed="${S.page==='batches'}"><b>Пачки</b><small>только выбранные аккаунты</small></button>`:''}<button class="bmbtn" type="button" data-pg="fb" aria-pressed="${S.page==='fb'}"><b>Все аккаунты</b><small>тяжёлый запрос</small></button>${d?`<button class="bmbtn" type="button" data-pg="live" aria-pressed="${S.page==='live'}"><b>Кампании</b><small>вкл / доставка</small></button>`:''}${hasB()?`<button class="bmbtn" type="button" data-pg="binom" aria-pressed="${S.page==='binom'}"><b>Binom</b><small>только трекер</small></button>`:''}<button class="bmbtn" type="button" data-pg="export" aria-pressed="${S.page==='export'}"><b>Экспорт</b><small>выгрузка спендов</small></button>`:'');
   const fbPage=S.page==='fb'||S.page==='live'||S.page==='export'||(S.page==='binom'&&!hasB());
   const bmOpen=localStorage.getItem('bmOpen')==='1';
   if(fbPage){const cb=S.bm==='all'?'Все аккаунты':((d&&d.businesses.find(x=>x.id===S.bm))||{}).name||'';h+=`<h6 style="margin-top:14px"><button type="button" id="bmtoggle" aria-expanded="${bmOpen}" style="all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;width:100%"><span>${bmOpen?'▾':'▸'} Business Manager</span>${bmOpen?'':`<span style="margin-left:auto;text-transform:none;letter-spacing:0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px">${esc(cb)}</span>`}</button></h6>`;}
@@ -638,10 +638,19 @@ function render(){
   const v=view();
   if(S.page==='binom'&&hasB()){renderBinomPage(v);return;}
   if(S.data&&S.page==='export'){renderExportPage(v);return;}
-  if(S.data&&S.page==='batches'){renderBatchesPage(v);return;}
+  if(S.page==='batches'&&(S.demo?S.data:(S.tok&&S.tok.has))){renderBatchesPage(v);return;}
   if(!S.data){
     if(S.loading){v.innerHTML=`<div class="top"><h1>Обзор</h1></div><div class="kpis">${'<div class="card kpi"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%;height:26px;margin-top:10px"></div></div>'.repeat(6)}</div>`;return;}
     if(S.err){v.innerHTML=`<div class="card empty"><h2>Данные не загрузились</h2>${errBlock(S.err)}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="retry" type="button">Повторить</button><button class="btn ghost" id="chtok" type="button">Сменить токен</button></div></div>`;$('#retry').onclick=()=>load(true);$('#chtok').onclick=openTok;return;}
+    if(S.tok&&S.tok.has&&!S.demo){
+      v.innerHTML=`<div class="card empty"><h2>Загрузка всех аккаунтов</h2>
+        <p style="color:var(--ink2);margin:0 0 8px">Meta придётся обойти все Business Manager и каждый рекламный аккаунт. При большом числе аккаунтов это <b>долгий запрос (может занять минуты)</b>, и он <b>тратит лимиты Graph API</b>: при превышении Meta ставит паузу на несколько минут и данные перестают обновляться.</p>
+        <p style="color:var(--ink2);margin:0 0 14px">Если нужны не все аккаунты, откройте «Пачки»: там загружаются только аккаунты выбранной пачки.</p>
+        <div style="display:flex;gap:8px"><button class="btn ghost" id="gbat" type="button">Открыть «Пачки»</button><button class="btn" id="gall" type="button">Всё равно загрузить все аккаунты</button></div></div>`;
+      $('#gall').onclick=()=>load(false);
+      $('#gbat').onclick=()=>{S.page='batches';try{localStorage.setItem('page','batches');}catch{}render();};
+      return;
+    }
     v.innerHTML=onboarding();bindOnboarding();return;
   }
   if(S.page==='live'){renderLivePage(v);return;}
@@ -882,7 +891,7 @@ async function saveToken(val,errEl,btn){
   try{
     const r=await fetch('/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:val})});
     const j=await r.json().catch(()=>({error:'Сервер ответил не так, как ожидалось. Остановите программу (Ctrl+C), запустите node server.js заново и обновите страницу (Ctrl+F5).'}));if(!r.ok)throw new Error(j.error||'Ошибка');
-    LS.set('fbtoken',String(val).trim());S.tok=j;S.demo=false;S.bstats=null;await loadBinomStatus();if($('#tokdlg').open)$('#tokdlg').close();await load(true);return;
+    LS.set('fbtoken',String(val).trim());S.tok=j;S.demo=false;S.bstats=null;await loadBinomStatus();if($('#tokdlg').open)$('#tokdlg').close();S.data=null;S.err=null;S.bd=null;render();return;
   }catch(e){errEl.textContent=e.message;}
   btn.disabled=false;btn.textContent='Проверить и сохранить';
 }
@@ -1106,15 +1115,34 @@ function renderExportPage(v){
 function parseIds(t){const o=[],seen=new Set();for(const x of String(t||'').split(/[\s,;]+/)){const id=x.replace(/^act_/i,'').trim();if(/^\d{5,}$/.test(id)&&!seen.has(id)){seen.add(id);o.push(id);}}return o;}
 async function loadBatches(){try{const j=await (await fetch('/api/batches')).json();S.batches=Array.isArray(j)?j:[];}catch{S.batches=[];}}
 async function saveBatches(){try{const r=await fetch('/api/batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S.batches)});if(!r.ok)throw 0;}catch{toast('Не удалось сохранить пачки');}}
+const bkey=b=>b.id+'|'+S.period+'|'+b.ids.join(',');
+async function loadBatch(force){
+  const b=S.batches.find(x=>x.id===S.bsel2);if(!b||S.demo)return;
+  const key=bkey(b),old=S.bd&&S.bd.key===key?S.bd.data:null;
+  if(S.bd&&S.bd.key===key&&S.bd.loading)return;
+  S.bd={key,loading:true,err:null,data:old};render();
+  try{
+    const r=await fetch('/api/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:b.ids,period:S.period,force:!!force})});
+    const j=await r.json().catch(()=>({error:'Сервер вернул не-JSON ответ. Перезапустите node server.js.'}));
+    if(r.status===401)throw {info:{title:'Нет токена',hint:'Подключите токен Meta.'}};
+    if(!r.ok||j.error){const info=j.info||{title:'Не удалось загрузить пачку',hint:'',text:j.error};if(j.retryAt)info.hint=(info.hint?info.hint+' ':'')+'Повторить можно после '+clock(j.retryAt)+'.';throw {info};}
+    j.accounts.forEach(a=>enrich(a,j.ranges));
+    if(S.binom&&S.binom.has)await loadBinomStats(force);
+    S.bd={key,loading:false,err:null,data:j};
+    if(j.throttled)toast(`Данные свежие. Обновить можно через ${j.retryIn} с.`);
+  }catch(e){S.bd={key,loading:false,err:e.info||{title:'Не удалось загрузить пачку',hint:'Проверьте, что сервер запущен (node server.js).',text:e.message},data:old};}
+  render();
+}
 function renderBatchesPage(v){
-  S.data.accounts.forEach(a=>{a.b=S.bstats?bagg(a):null;});
-  const byId=new Map(S.data.accounts.map(a=>[String(a.id),a]));
   const bl=S.batches;
   if(S.bsel2!=='new'&&!bl.find(b=>b.id===S.bsel2))S.bsel2=bl.length?bl[0].id:'new';
   const cur=bl.find(b=>b.id===S.bsel2)||null;
+  const bst=!S.demo&&cur&&S.bd&&S.bd.key===bkey(cur)?S.bd:null;
+  const D=S.demo?S.data:(bst?bst.data:null);
+  const bBusy=S.demo?S.loading:!!(bst&&bst.loading);
   let h=`<div class="top"><h1>Пачки</h1>
     <div class="seg" role="group" aria-label="Период">${periodBtns('data-bpp')}</div>
-    <button class="btn ghost" id="bprefresh" type="button" ${S.loading?'disabled':''}>${S.loading?'Обновляю…':'Обновить'}</button></div>
+    <button class="btn ghost" id="bprefresh" type="button" ${bBusy?'disabled':''}>${bBusy?'Обновляю…':'Обновить'}</button></div>
     <div class="card panel" style="padding:12px;margin-bottom:14px"><div class="bl-head"><input type="search" id="bsearch" placeholder="Поиск пачки…" value="${esc(S.bq2)}" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;color:var(--ink2)"><input type="checkbox" id="ball"> все</label><button class="btn ghost" id="bdelsel" type="button" style="display:none"></button><button class="chip" type="button" data-bt="new" aria-pressed="${S.bsel2==='new'}">+ Новая пачка</button></div><div class="bl-list" id="blist"></div></div>`;
   if(S.bsel2==='new'||(cur&&S.bedit)){
     const isNew=S.bsel2==='new';
@@ -1125,6 +1153,15 @@ function renderBatchesPage(v){
     v.innerHTML=h;bindBatches(cur);return;
   }
   if(!cur){v.innerHTML=h;bindBatches(null);return;}
+  if(!D){
+    if(bst&&bst.err){h+=`<div class="card empty"><h2>Пачка не загрузилась</h2>${errBlock(bst.err)}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="bretry" type="button">Повторить</button></div></div>`;v.innerHTML=h;bindBatches(cur);$('#bretry').onclick=()=>loadBatch(true);return;}
+    h+=`<div class="kpis">${'<div class="card kpi"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%;height:26px;margin-top:10px"></div></div>'.repeat(4)}</div>`;
+    v.innerHTML=h;bindBatches(cur);
+    if(!bst&&!S.demo)setTimeout(()=>loadBatch(false),0);
+    return;
+  }
+  D.accounts.forEach(a=>{a.b=S.bstats?bagg(a):null;});
+  const byId=new Map(D.accounts.map(a=>[String(a.id),a]));
   const items=cur.ids.map(id=>({id,a:byId.get(id)||null}));
   const found=items.filter(x=>x.a),missing=items.filter(x=>!x.a);
   const byCur={},byBm=new Map();
@@ -1149,7 +1186,9 @@ function renderBatchesPage(v){
     h+=`<tr><td class="acc"><b>${esc(a.name)}</b><small>act_${esc(a.id)}</small></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
   }
   h+=`</tbody></table></div></section>`;
-  if(missing.length)h+=`<section><div class="sec-h"><h2>Не найдены в доступных BM</h2><span>${missing.length}</span></div><div class="card panel" style="padding:14px;font-family:var(--mono);word-break:break-all;color:var(--ink2)">${missing.map(x=>'act_'+esc(x.id)).join(', ')}</div></section>`;
+  if(missing.length)h+=`<section><div class="sec-h"><h2>Не загрузились (нет доступа или ошибка)</h2><span>${missing.length}</span></div><div class="card panel" style="padding:14px;font-family:var(--mono);word-break:break-all;color:var(--ink2)">${missing.map(x=>'act_'+esc(x.id)).join(', ')}</div></section>`;
+  if(D.errors&&D.errors.length)h+=`<section><div class="sec-h"><h2>Ошибки Meta</h2><span>${D.errors.length}</span></div><div class="card panel" style="padding:14px;color:var(--ink2)">${D.errors.slice(0,20).map(e=>`<div><b>${esc(e.bm)}</b>: ${esc(e.title||'ошибка')}${e.hint?'. '+esc(e.hint):''}</div>`).join('')}</div></section>`;
+  if(D.blocked)h=`<div class="demo-banner bad">Meta ограничила запросы до ${clock(D.blocked.until)}. Показаны сохранённые данные.</div>`+h;
   v.innerHTML=h;bindBatches(cur);
 }
 function drawBList(){
@@ -1177,8 +1216,8 @@ function bindBatches(cur){
   const bs=$('#bsearch');if(bs)bs.oninput=()=>{S.bq2=bs.value;drawBList();};
   const ba=$('#ball');if(ba)ba.onchange=()=>{const q=S.bq2.trim().toLowerCase();S.batches.filter(b=>!q||b.name.toLowerCase().includes(q)).forEach(b=>ba.checked?S.bchk.add(b.id):S.bchk.delete(b.id));drawBList();};
   const bd=$('#bdelsel');if(bd)bd.onclick=()=>delBatches([...S.bchk],'Удалить выбранные пачки ('+S.bchk.size+')? Это нельзя отменить.');
-  document.querySelectorAll('[data-bpp]').forEach(b=>b.onclick=()=>{S.period=b.dataset.bpp;localStorage.setItem('period',S.period);load(false);});
-  const rf=$('#bprefresh');if(rf)rf.onclick=()=>load(true);
+  document.querySelectorAll('[data-bpp]').forEach(b=>b.onclick=()=>{S.period=b.dataset.bpp;localStorage.setItem('period',S.period);if(S.demo)load(false);else{S.bstats=null;render();}});
+  const rf=$('#bprefresh');if(rf)rf.onclick=()=>S.demo?load(true):loadBatch(true);
   document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.bsel2=b.dataset.bt;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
   const ed=$('#bedit');if(ed)ed.onclick=()=>{S.bedit=true;render();};
   const cn=$('#bcancel');if(cn)cn.onclick=()=>{S.bedit=false;render();};
@@ -1197,7 +1236,7 @@ function bindBatches(cur){
   if(dl)dl.onclick=()=>delBatches([cur.id],'Удалить пачку «'+cur.name+'»?');
 }
 
-(async()=>{await legacyImport();await loadBatches();await loadToken();await loadBinomStatus();if(S.tok&&S.tok.has)await load(false);else render();})();
+(async()=>{await legacyImport();await loadBatches();await loadToken();await loadBinomStatus();render();})();
 </script>
 </body>
 </html>
