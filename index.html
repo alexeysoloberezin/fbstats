@@ -67,6 +67,14 @@ body.rail-off{grid-template-columns:1fr}body.rail-off .rail{display:none}body.ra
 .search{width:200px}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:600}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:#fff;color:#dc2626;border:1px solid #f0c4c4}.btn.danger:hover{background:#dc2626;color:#fff;border-color:#dc2626}
+.btn.new{padding:9px 18px;box-shadow:0 2px 8px rgba(37,64,255,.28)}
+td.acc.one{max-width:none}
+td.acc .ln{display:flex;align-items:center;gap:10px;white-space:nowrap}
+td.acc .ln b{display:inline;font-weight:600}
+td.acc .ln small{color:var(--ink3);font:400 11px var(--mono)}
+td.acc .ln .tog{flex:none}
+td.acc .ln .ch{flex:none;width:10px;color:var(--ink3);font-size:11px}
 .btn:disabled{opacity:.5;cursor:default}
 .stamp{font:400 12px var(--mono);color:var(--ink2)}
 .stamp.stale{color:var(--warn)}
@@ -1169,10 +1177,10 @@ function batchLiveRows(a,nc){
   let t='';
   for(const c of cs){
     const i=campInfo(c),open=S.lopen.has(c.id);
-    t+=`<tr class="sub" data-bcamp="${esc(c.id)}" style="cursor:pointer"><td class="acc" style="padding-left:34px">${tog(c.status==='ACTIVE')} <b>${open?'▾':'▸'} ${esc(c.name)}</b><small>кампания · ${esc(c.id)}${i.why?' · <span class="st-inline warn">'+esc(i.why)+'</span>':''}</small></td><td class="l"><small>группы ${i.onSets} / ${i.sets} · объявл. ${i.onAds} / ${i.ads}</small></td><td class="l">${i.cls==='issue'?'<span class="st warn">Не крутится</span>':effB(i.cls==='run'?'ACTIVE':c.eff)}</td>${ex(nc-3)}</tr>`;
+    t+=`<tr class="sub" data-bcamp="${esc(c.id)}" style="cursor:pointer"><td class="acc one" style="padding-left:34px"><div class="ln">${tog(c.status==='ACTIVE')}<span class="ch">${open?'▾':'▸'}</span><b>${esc(c.name)}</b><small>${esc(c.id)}${i.why?' · <span class="st-inline warn">'+esc(i.why)+'</span>':''}</small></div></td><td class="l"><small>группы ${i.onSets} / ${i.sets} · объявл. ${i.onAds} / ${i.ads}</small></td><td class="l">${i.cls==='issue'?'<span class="st warn">Не крутится</span>':effB(i.cls==='run'?'ACTIVE':c.eff)}</td>${ex(nc-3)}</tr>`;
     if(open)for(const s of c.adsets||[]){
-      t+=`<tr class="sub"><td class="acc" style="padding-left:62px">${tog(s.status==='ACTIVE')} <b>${esc(s.name)}</b><small>группа · ${esc(s.id)}</small></td><td class="l"><small>объявл. ${(s.ads||[]).filter(x=>x.status==='ACTIVE').length} / ${(s.ads||[]).length}</small></td><td class="l">${effB(s.eff)}</td>${ex(nc-3)}</tr>`;
-      for(const ad of s.ads||[])t+=`<tr class="sub2"><td class="acc" style="padding-left:90px">${tog(ad.status==='ACTIVE')} <span>${esc(ad.name)}</span><small>объявление · ${esc(ad.id)}</small></td><td></td><td class="l">${effB(ad.eff)}</td>${ex(nc-3)}</tr>`;
+      t+=`<tr class="sub"><td class="acc one" style="padding-left:62px"><div class="ln">${tog(s.status==='ACTIVE')}<span class="ch"></span><b>${esc(s.name)}</b><small>группа · ${esc(s.id)}</small></div></td><td class="l"><small>объявл. ${(s.ads||[]).filter(x=>x.status==='ACTIVE').length} / ${(s.ads||[]).length}</small></td><td class="l">${effB(s.eff)}</td>${ex(nc-3)}</tr>`;
+      for(const ad of s.ads||[])t+=`<tr class="sub2"><td class="acc one" style="padding-left:90px"><div class="ln">${tog(ad.status==='ACTIVE')}<span class="ch"></span><span>${esc(ad.name)}</span><small>объявление · ${esc(ad.id)}</small></div></td><td></td><td class="l">${effB(ad.eff)}</td>${ex(nc-3)}</tr>`;
     }
   }
   return t;
@@ -1195,7 +1203,7 @@ function renderBatchesPage(v){
     ${tags.length?`<div class="seg" role="group" aria-label="Тег">${tags.map(([t,n])=>`<button type="button" data-btag="${esc(t)}" aria-pressed="${S.btag===t}" title="${n} пач.">${t?esc(t):'Без тега'}</button>`).join('')}</div>`:''}
     <div class="seg" role="group" aria-label="Период">${periodBtns('data-bpp')}</div>
     <button class="btn ghost" id="bprefresh" type="button" ${bBusy?'disabled':''}>${bBusy?'Обновляю…':'Обновить'}</button></div>
-    <div class="card panel" style="padding:12px;margin-bottom:14px"><div class="bl-head"><input type="search" id="bsearch" placeholder="Поиск пачки…" value="${esc(S.bq2)}" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;color:var(--ink2)"><input type="checkbox" id="ball"> все</label><button class="btn ghost" id="bdelsel" type="button" style="display:none"></button><button class="chip" type="button" data-bt="new" aria-pressed="${S.bsel2==='new'}">+ Новая пачка</button></div><div class="bl-list" id="blist"></div></div>`;
+    <div class="card panel" style="padding:12px;margin-bottom:14px"><div class="bl-head"><input type="search" id="bsearch" placeholder="Поиск пачки…" value="${esc(S.bq2)}" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;color:var(--ink2)"><input type="checkbox" id="ball"> все</label><button class="btn ghost" id="bdelsel" type="button" style="display:none"></button><button class="btn new" type="button" data-bt="new">+ Новая пачка</button></div><div class="bl-list" id="blist"></div></div>`;
   if(S.bsel2==='new'||(cur&&S.bedit)){
     const isNew=S.bsel2==='new';
     h+=`<div class="card panel" style="padding:16px"><div class="sec-h"><h2>${isNew?'Новая пачка':'Редактировать пачку'}</h2></div>
@@ -1224,7 +1232,7 @@ function renderBatchesPage(v){
   }
   const curs=Object.entries(byCur).sort((x,y)=>y[1].spend-x[1].spend);
   const K=(l,val,s)=>`<div class="card kpi"><label>${l}</label><div class="v">${val}</div><div class="s">${s||''}</div></div>`;
-  h+=`<div class="sec-h"><h2>${esc(cur.name)}</h2><span><button class="btn ghost" id="bedit" type="button">Изменить</button></span></div><div class="kpis" style="grid-template-columns:repeat(${Math.min(6,2+Math.max(1,curs.length))},minmax(0,1fr))">`
+  h+=`<div class="sec-h"><h2>${esc(cur.name)}</h2><span style="display:flex;gap:8px"><button class="btn ghost" id="bedit" type="button">Изменить</button><button class="btn danger" id="bdel2" type="button">Удалить пачку</button></span></div><div class="kpis" style="grid-template-columns:repeat(${Math.min(6,2+Math.max(1,curs.length))},minmax(0,1fr))">`
     +K('Аккаунтов найдено',found.length+' из '+items.length,missing.length?missing.length+' не найдено':'все найдены')
     +K('Business Manager',byBm.size,'связей по аккаунтам')
     +(curs.length?curs.map(([c,t])=>K('Спенд · '+c,money(t.spend,c),t.n+' акк. · клики FB '+nf(t.lclicks))).join(''):K('Спенд','—',''))
@@ -1234,7 +1242,7 @@ function renderBatchesPage(v){
   h+=`<section><div class="sec-h"><h2>Аккаунты</h2><span>${found.length} · нажмите на аккаунт — кампании, группы и объявления (вкл/выкл)</span></div><div class="card tablewrap"><table style="min-width:${hb?900:700}px"><thead><tr><th class="l">Аккаунт</th><th class="l">BM</th><th class="l">Статус</th><th>Спенд</th><th>Клики FB</th>${hb?'<th>Клики Binom</th><th>Доход</th><th>ROI</th>':''}</tr></thead><tbody>`;
   for(const x of sorted){
     const a=x.a,st=STATUS[a.status]||['Статус '+a.status,'mute'],roi=roiOf(a);
-    h+=`<tr data-ba="${esc(a.id)}" style="cursor:pointer"><td class="acc">${tog(a.status===1)} <b>${S.bopen.has(String(a.id))?'▾':'▸'} ${esc(a.name)}</b><small>act_${esc(a.id)}</small></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
+    h+=`<tr data-ba="${esc(a.id)}" style="cursor:pointer"><td class="acc one"><div class="ln">${tog(a.status===1)}<span class="ch">${S.bopen.has(String(a.id))?'▾':'▸'}</span><b>${esc(a.name)}</b><small>act_${esc(a.id)}</small></div></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
     h+=batchLiveRows(a,hb?8:5);
   }
   h+=`</tbody></table></div></section>`;
@@ -1249,13 +1257,12 @@ function drawBList(){
   const q=S.bq2.trim().toLowerCase();
   const vis=S.batches.filter(b=>tagOf(b)===S.btag&&(!q||b.name.toLowerCase().includes(q)));
   const live=new Set(S.batches.map(b=>b.id));S.bchk.forEach(i=>{if(!live.has(i))S.bchk.delete(i);});
-  box.innerHTML=vis.length?vis.map(b=>`<div class="bl-row${S.bsel2===b.id?' sel':''}" data-row="${esc(b.id)}"><input type="checkbox" data-chk="${esc(b.id)}" ${S.bchk.has(b.id)?'checked':''}><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="cn">${b.ids.length} акк.</span><button class="x" type="button" data-del="${esc(b.id)}" title="Удалить пачку">✕</button></div>`).join(''):`<div class="bl-empty">${S.batches.length?(q?'Ничего не найдено':'В этом теге пачек нет'):'Пачек пока нет'}</div>`;
+  box.innerHTML=vis.length?vis.map(b=>`<div class="bl-row${S.bsel2===b.id?' sel':''}" data-row="${esc(b.id)}"><input type="checkbox" data-chk="${esc(b.id)}" ${S.bchk.has(b.id)?'checked':''}><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="cn">${b.ids.length} акк.</span></div>`).join(''):`<div class="bl-empty">${S.batches.length?(q?'Ничего не найдено':'В этом теге пачек нет'):'Пачек пока нет'}</div>`;
   const n=S.bchk.size,db=$('#bdelsel'),al=$('#ball');
   if(db){db.style.display=n?'':'none';db.textContent='Удалить выбранные ('+n+')';}
   if(al){al.checked=vis.length>0&&vis.every(b=>S.bchk.has(b.id));al.indeterminate=!al.checked&&vis.some(b=>S.bchk.has(b.id));}
-  box.querySelectorAll('[data-row]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-chk],[data-del]'))return;S.bsel2=r.dataset.row;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
+  box.querySelectorAll('[data-row]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-chk]'))return;S.bsel2=r.dataset.row;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
   box.querySelectorAll('[data-chk]').forEach(c=>c.onchange=()=>{c.checked?S.bchk.add(c.dataset.chk):S.bchk.delete(c.dataset.chk);drawBList();});
-  box.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const b=S.batches.find(y=>y.id===x.dataset.del);if(b)delBatches([b.id],'Удалить пачку «'+b.name+'»?');});
 }
 async function delBatches(ids,msg){
   if(!ids.length||!confirm(msg))return;
@@ -1276,6 +1283,7 @@ function bindBatches(cur){
   document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.bsel2=b.dataset.bt;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
   document.querySelectorAll('[data-btag]').forEach(b=>b.onclick=()=>{setBtag(b.dataset.btag);S.bsel2='';S.bedit=false;S.bchk.clear();try{localStorage.removeItem('bsel2');}catch{}render();});
   const ed=$('#bedit');if(ed)ed.onclick=()=>{S.bedit=true;render();};
+  const d2=$('#bdel2');if(d2)d2.onclick=()=>delBatches([cur.id],'Удалить пачку «'+cur.name+'»?');
   const cn=$('#bcancel');if(cn)cn.onclick=()=>{S.bedit=false;render();};
   const ta=$('#bids');
   if(ta){const upd=()=>{$('#bcount').textContent='Распознано ID: '+parseIds(ta.value).length;};ta.oninput=upd;upd();}

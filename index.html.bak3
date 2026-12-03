@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>devstats — рекламные аккаунты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E8ECEF; --panel:#fff; --ink:#0E1A24; --ink2:#52616E; --ink3:#8A97A3; --line:#D5DCE2; --line2:#EDF0F3;
+  --rail:#0E1A24; --rail2:#16283A; --railtx:#C9D5E0;
+  --accent:#2540F2; --ok:#0E8F63; --warn:#B87700; --bad:#CC2B3A;
+  --okbg:#E3F5EE; --warnbg:#FFF3D6; --badbg:#FCE6E8;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace; --sans:'Onest',system-ui,sans-serif; --disp:'Unbounded','Onest',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 var(--sans);background:var(--paper);color:var(--ink);display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+.rail{background:var(--rail);color:var(--railtx);padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{font:700 15px var(--disp);color:#fff;letter-spacing:.02em;padding:0 8px}
+.logo i{font-style:normal;color:#7C93FF}
+.ppop{position:fixed;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;display:flex;flex-direction:column;gap:10px;width:300px}
+.pprow{display:flex;gap:8px;align-items:flex-end}
+.pprow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2);flex:1}
+.pprow input[type=date]{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;color:var(--ink)}
+.ppq{display:flex;gap:6px;flex-wrap:wrap}
+.pperr{color:#dc2626;font-size:12px;min-height:0}
+.gbsel{width:100%;margin:0 0 4px;padding:8px;border-radius:8px;border:1px solid #2C3E50;background:#16273A;color:#fff;font:inherit}
+.gbsel:focus-visible{outline:2px solid #7C93FF}
+.rail h6{margin:0 8px 6px;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#6F8296}
+.bmbtn{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;background:none;border:0;border-radius:8px;padding:8px;color:inherit}
+.bmbtn:hover{background:var(--rail2)}
+.bmbtn[aria-pressed=true]{background:var(--rail2);box-shadow:inset 3px 0 0 #7C93FF}
+.bmbtn b{font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmbtn small{font:400 11px var(--mono);color:#7E91A4;grid-column:1/2}
+.bmbtn .dots{grid-row:1/3;grid-column:2;align-self:center;display:flex;gap:3px}
+.dot{width:7px;height:7px;border-radius:50%;background:#3A4D60}
+.dot.bad{background:#FF6676}.dot.warn{background:#F2B33D}
+.chips{margin-top:auto;display:grid;gap:8px}
+.mapbox{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.mapbox label{display:grid;grid-template-columns:auto 1fr auto;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line2);cursor:pointer;align-items:center}
+.mapbox label:hover{background:#F6F8FF}.mapbox small{font:400 11px var(--mono);color:var(--ink3)}
+.warnc{color:var(--warn);font-weight:600}
+.tokchip{background:var(--rail2);border:1px solid #243A50;border-radius:10px;padding:10px 12px;text-align:left;color:inherit}
+.tokchip:hover{border-color:#7C93FF}
+.tokchip small{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:#6F8296}
+.tokchip b{display:block;color:#fff;font-weight:600}
+.tokchip.warn b{color:#F2B33D}.tokchip.bad b{color:#FF6676}
+
+main{padding:22px 28px 60px;min-width:0}
+.railtog{position:fixed;top:12px;left:216px;z-index:30;width:28px;height:28px;border-radius:8px;border:1px solid #2C3E50;background:#16273A;color:#C9D6E2;cursor:pointer;font:600 14px var(--sans);display:grid;place-items:center;transition:left .15s}
+.railtog:hover{background:#1E3550}.railtog:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.rail-off{grid-template-columns:1fr}body.rail-off .rail{display:none}body.rail-off .railtog{left:10px;background:#fff;border-color:var(--line);color:var(--ink)}body.rail-off main{padding-top:50px}
+.top{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+.top h1{font:700 20px var(--disp);margin:0 auto 0 0;letter-spacing:-.01em}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:6px;color:var(--ink2);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sel,.search{background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+.search{width:200px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.stamp{font:400 12px var(--mono);color:var(--ink2)}
+.stamp.stale{color:var(--warn)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+section{margin-bottom:18px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.sec-h h2{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin:0}
+.sec-h span{font-size:12px;color:var(--ink3)}
+
+.strips{display:grid;gap:6px}
+.strip{display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;text-align:left;padding:0;width:100%}
+.strip:hover{border-color:var(--ink3)}
+.strip .code{font:700 12px var(--mono);padding:10px 12px;min-width:96px;display:flex;align-items:center;letter-spacing:.04em}
+.strip.bad .code{background:var(--bad);color:#fff}
+.strip.warn .code{background:#F2B33D;color:#2B1D00}
+.strip .tx{padding:8px 12px}
+.strip .tx b{font-weight:600}.strip .tx span{display:block;font-size:12.5px;color:var(--ink2)}
+.strip .go{padding:0 14px;display:flex;align-items:center;color:var(--ink3);font:400 12px var(--mono)}
+.calm{padding:14px 16px;background:var(--okbg);border:1px solid #BFE5D5;border-radius:8px;color:#0A5E41;font-weight:500}
+.more{background:none;border:0;color:var(--accent);padding:6px 2px;font-weight:600}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.kpi{padding:14px 14px 12px}
+.kpi label{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:6px}
+.kpi .v{font:700 22px var(--mono);letter-spacing:-.02em;white-space:nowrap}
+.kpi .d{font:500 12px var(--mono);margin-top:4px}
+.kpi .s{font-size:12px;color:var(--ink2);margin-top:2px;min-height:17px}
+.up{color:var(--ok)}.down{color:var(--bad)}.flat{color:var(--ink3)}
+.kpi .d.neutral{color:var(--ink2)}
+
+.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.panel{padding:14px 16px}
+.chartwrap{position:relative}
+svg text{font:11px var(--mono);fill:var(--ink3)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:7px 10px;border-radius:7px;font:12px var(--mono);white-space:nowrap;transform:translate(-50%,-110%);display:none;z-index:3}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.share{display:grid;gap:10px}
+.share .row{display:grid;grid-template-columns:1fr auto;gap:3px 10px}
+.share .row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share .bar{grid-column:1/3;height:8px;background:var(--line2);border-radius:4px;overflow:hidden}
+.share .bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;color:var(--ink2);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.bl-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bl-head input[type=search]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit}
+.bl-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.bl-row{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.bl-row:last-child{border-bottom:0}
+.bl-row:hover{background:rgba(0,0,0,.035)}
+.bl-row.sel{background:var(--ink);color:#fff}
+.bl-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.bl-row .cn{color:var(--ink2);font-size:12px}
+.bl-row.sel .cn{color:rgba(255,255,255,.7)}
+.bl-row .x{border:0;background:transparent;color:inherit;opacity:.45;cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+.bl-row .x:hover{opacity:1;background:rgba(220,38,38,.18);color:#dc2626}
+.bl-empty{padding:14px;color:var(--ink2);text-align:center}
+
+.tablewrap{overflow:auto;max-height:640px}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1060px}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{position:sticky;top:0;background:#F6F8FA;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);cursor:pointer;user-select:none;z-index:1;border-bottom:1px solid var(--line)}
+th[aria-sort]{color:var(--ink)}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+td.acc{text-align:left;max-width:260px}
+td.acc b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+td.acc small{color:var(--ink3);font:400 11px var(--mono)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#F6F8FF}
+button.attbtn b{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--warn);color:#fff;font-size:12px;text-align:center}
+button.attbtn.bad b{background:var(--bad)}
+button.attbtn[aria-expanded=true]{background:#fff;border-color:var(--ink)}
+.colpick{position:relative;display:inline-block}
+.colmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(14,26,36,.14);padding:10px 12px;display:grid;gap:6px;min-width:210px}
+.colmenu label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.st-inline{font-weight:600}.st-inline.bad{color:var(--bad)}.st-inline.warn{color:var(--warn)}.st-inline.ok{color:var(--ok)}
+.accl{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap}
+.accl b{white-space:nowrap}
+.bmtag{font:500 11px var(--mono);color:var(--ink3);background:#EEF1F4;border-radius:5px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.tog{display:inline-block;width:34px;height:20px;border-radius:12px;background:#B9C3CC;position:relative;vertical-align:middle}
+.tog i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .12s}
+.tog.on{background:var(--ok)}.tog.on i{left:16px}
+tr.grp td{background:#F1F4F7;padding:8px 12px;cursor:default}tr.grp:hover td{background:#F1F4F7}
+tr.sub td{background:#FAFBFC}tr.sub2 td{background:#FAFBFC;color:var(--ink2)}
+tbody tr.sel{background:#EEF1FF}
+tfoot td{position:sticky;bottom:0;background:#F6F8FA;font-weight:600;border-top:1px solid var(--line);border-bottom:0}
+.st{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--mono);padding:3px 8px;border-radius:5px;letter-spacing:.03em}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.bad{background:var(--badbg);color:var(--bad)}.st.mute{background:var(--line2);color:var(--ink2)}
+.cap{display:inline-block;width:64px;height:6px;background:var(--line2);border-radius:3px;vertical-align:middle;margin-left:6px;overflow:hidden}
+.cap i{display:block;height:100%;background:var(--accent)}
+.cap i.warn{background:#E8A100}.cap i.bad{background:var(--bad)}
+.skel{height:14px;border-radius:4px;background:linear-gradient(90deg,var(--line2),#fff,var(--line2));background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+.scrim{position:fixed;inset:0;background:#0E1A2455;display:none;z-index:9}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;z-index:10;transform:translateX(100%);transition:transform .2s;overflow:auto;padding:22px 24px;box-shadow:-10px 0 40px #0E1A2433}
+.drawer.open{transform:none}.scrim.open{display:block}
+@media (prefers-reduced-motion:reduce){.drawer{transition:none}}
+.drawer h3{font:700 17px var(--disp);margin:0 0 4px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.facts div{background:var(--paper);border-radius:8px;padding:10px 12px}
+.facts label{display:block;font:500 11px var(--mono);text-transform:uppercase;color:var(--ink3);letter-spacing:.05em}
+.facts b{font:600 15px var(--mono)}
+.x{float:right;background:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+
+.empty{max-width:560px;margin:8vh auto;padding:28px}
+.empty h2{font:700 20px var(--disp);margin:0 0 8px}
+.empty ol{padding-left:20px;color:var(--ink2)}
+.empty li{margin:6px 0}
+.err{color:var(--bad);font-weight:500;margin:8px 0}
+.field{display:flex;gap:8px;margin:12px 0}
+.field input{flex:1;background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-family:var(--mono);font-size:13px}
+dialog{border:0;border-radius:14px;padding:24px;width:min(520px,94vw);box-shadow:0 20px 60px #0E1A2455}
+dialog::backdrop{background:#0E1A2466}
+dialog h3{margin:0 0 10px;font:700 17px var(--disp)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tags span{font:500 11px var(--mono);background:var(--line2);border-radius:5px;padding:2px 7px}
+.demo-banner{background:var(--warnbg);color:#6B4500;border:1px solid #F0D58E;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-weight:500}
+.demo-banner.bad{background:var(--badbg);color:#7A1620;border-color:#F0B3BA}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:9px;font-weight:500;z-index:20;box-shadow:0 8px 30px #0E1A2455;max-width:90vw}
+details.more-info{margin-top:10px;color:var(--ink2);font-size:12.5px}
+details.more-info summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.more-info div{font-family:var(--mono);margin-top:6px;word-break:break-word}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.split{grid-template-columns:1fr}}
+@media (max-width:860px){
+  body{grid-template-columns:1fr}
+  .railtog{display:none}body.rail-off .rail{display:flex}body.rail-off main{padding-left:16px}
+  .rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .rail nav{display:flex;gap:6px;flex-wrap:wrap}.rail h6{display:none}.bmbtn{width:auto}.tokchip{margin:0 0 0 auto}
+  main{padding:16px}.kpis{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<button class="railtog" id="railtog" type="button" aria-label="Скрыть или показать левую панель" title="Скрыть / показать панель">«</button>
+<aside class="rail">
+  <div class="logo">dev<i>stats</i></div>
+  <nav id="nav" aria-label="Business Manager"></nav>
+  <div class="chips">
+    <button class="tokchip" id="binomchip" type="button"><small>Binom</small><b id="binomline">…</b></button>
+    <button class="tokchip" id="tokchip" type="button"><small>Токен Meta</small><b id="tokline">…</b></button>
+  </div>
+</aside>
+
+<main>
+  <div id="view"></div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Детали аккаунта"></aside>
+
+<dialog id="tokdlg">
+  <h3>Токен доступа Meta</h3>
+  <div id="tokinfo"></div>
+  <div class="field"><input id="tokin" type="password" placeholder="Вставьте новый токен (EAAB…)" autocomplete="off" spellcheck="false"><button class="btn" id="toksave" type="button">Проверить и сохранить</button></div>
+  <div class="err" id="tokerr" role="alert"></div>
+  <p style="color:var(--ink2);font-size:12.5px;margin:6px 0 14px">Токен хранится только в этом браузере и не записывается в файлы. Программа на вашем компьютере передаёт его в Meta; в другом браузере или профиле его нужно ввести заново.</p>
+  <div style="display:flex;gap:8px;justify-content:space-between">
+    <button class="btn ghost" id="tokdel" type="button">Удалить токен</button>
+    <button class="btn ghost" id="tokclose" type="button">Закрыть</button>
+  </div>
+</dialog>
+
+<dialog id="bdlg">
+  <h3>Binom</h3>
+  <div id="binfo"></div>
+  <div class="field"><input id="burl" placeholder="Адрес трекера, например https://track.example.com" autocomplete="off" spellcheck="false"></div>
+  <div class="field"><input id="bkey" type="password" placeholder="API-ключ Binom" autocomplete="off" spellcheck="false"><input id="bcur" value="USD" maxlength="3" style="max-width:76px;text-align:center" aria-label="Валюта Binom"></div>
+  <div class="field" style="align-items:center"><label for="btok" style="color:var(--ink2);flex:1">Номер токена, в котором Binom хранит ID аккаунта (T…)</label><input id="btok" type="number" min="1" max="30" value="15" style="max-width:76px;flex:none;text-align:center"></div>
+  <div class="err" id="berrmsg" role="alert"></div>
+  <p style="color:var(--ink2);font-size:12.5px;margin:6px 0 14px">Ключ берётся в Binom: профиль → API. Он хранится только в этом браузере и не записывается в файлы; в другом браузере или профиле его нужно ввести заново. Валюта нужна, чтобы считать профит и ROI: Binom отдаёт доход в одной валюте, а Facebook-аккаунты бывают в разных.</p>
+  <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+    <button class="btn ghost" id="bdel" type="button">Отключить Binom</button>
+    <span style="display:flex;gap:8px"><button class="btn ghost" id="bclose" type="button">Закрыть</button><button class="btn" id="bsave" type="button">Проверить и сохранить</button></span>
+  </div>
+</dialog>
+
+<script>
+/* Токены (Meta, Binom) хранятся только в этом браузере и уходят на локальный сервер заголовками, в файлы они не пишутся */
+const LS={get:k=>{try{return localStorage.getItem(k);}catch{return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch{}},del:k=>{try{localStorage.removeItem(k);}catch{}}};
+const _fetch=window.fetch.bind(window);
+const API_BASE=''/*API_BASE*/; // на хостинге фронта build-web.sh подставляет сюда https://<VPS>/api/fbstat
+window.fetch=async(u,o={})=>{
+  if(typeof u==='string'&&u.startsWith('/api/')){
+    if(API_BASE)u=API_BASE+u.slice(4);
+    const send=()=>{
+      const h=new Headers(o.headers||{}),t=LS.get('fbtoken'),b=LS.get('binomcfg'),k=LS.get('accesskey');
+      if(t)h.set('X-FB-Token',t);
+      if(b)h.set('X-Binom',encodeURIComponent(b));
+      if(k)h.set('X-Access-Key',k);
+      return _fetch(u,{...o,headers:h});
+    };
+    let r=await send();
+    if(r.status===401&&API_BASE){
+      const k=prompt('Ключ доступа к серверу (ACCESS_KEY):');
+      if(k){LS.set('accesskey',k.trim());r=await send();}
+    }
+    return r;
+  }
+  return _fetch(u,o);
+};
+// одноразовый перенос токенов из файлов старой версии в браузер
+async function legacyImport(){
+  try{
+    const j=await (await fetch('/api/legacy')).json(),ack={};
+    if(j.token&&!LS.get('fbtoken'))LS.set('fbtoken',j.token);
+    if(j.token&&LS.get('fbtoken'))ack.token=true;
+    if(j.binom&&!LS.get('binomcfg'))LS.set('binomcfg',JSON.stringify(j.binom));
+    if(j.binom&&LS.get('binomcfg'))ack.binom=true;
+    if(ack.token||ack.binom){await fetch('/api/legacy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ack)});toast('Токены перенесены в браузер, файлы с токенами на диске удалены');}
+  }catch{}
+}
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CUSTOM_RE=/^(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/;
+const isCustom=()=>CUSTOM_RE.test(S.period);
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dm=x=>x.slice(8,10)+'.'+x.slice(5,7);
+function periodBtns(attr){
+  const m=CUSTOM_RE.exec(S.period);
+  return PERIODS.map(([k,n])=>`<button type="button" ${attr}="${k}" aria-pressed="${S.period===k}">${n}</button>`).join('')
+    +`<button type="button" data-pcus="${attr}" aria-pressed="${!!m}" title="Выбрать свои даты">${m?esc(dm(m[1])+' – '+dm(m[2])):'Свой период'}</button>`;
+}
+function closePeriodPop(){const o=document.getElementById('ppop');if(o)o.remove();}
+function openPeriodPop(btn){
+  closePeriodPop();
+  const m=CUSTOM_RE.exec(S.period),today=ymd(new Date()),attr=btn.dataset.pcus;
+  const from=m?m[1]:ymd(new Date(Date.now()-6*864e5)),to=m?m[2]:today;
+  const pop=document.createElement('div');pop.id='ppop';pop.className='ppop';
+  pop.innerHTML=`<div class="pprow"><label>С<input type="date" id="pfrom" value="${from}" max="${today}"></label><label>По<input type="date" id="pto" value="${to}" max="${today}"></label></div>
+    <div class="ppq">${[['Эта неделя','w'],['Прошлая неделя','pw'],['Последние 60 дн.','60'],['Последние 90 дн.','90']].map(([n,k])=>`<button type="button" class="chip" data-q="${k}">${n}</button>`).join('')}</div>
+    <div class="pperr" id="pperr"></div>
+    <div class="pprow"><button class="btn" type="button" id="ppok">Применить</button><button class="btn ghost" type="button" id="ppcancel">Отмена</button></div>`;
+  document.body.appendChild(pop);
+  const r=btn.getBoundingClientRect();
+  pop.style.top=(r.bottom+6)+'px';pop.style.left=Math.max(8,Math.min(r.right-pop.offsetWidth,innerWidth-pop.offsetWidth-8))+'px';
+  const F=$('#pfrom'),T=$('#pto');
+  pop.querySelectorAll('[data-q]').forEach(q=>q.onclick=()=>{
+    const t=new Date(),dow=(t.getDay()+6)%7,k=q.dataset.q;let a,b;
+    if(k==='w'){a=new Date(t);a.setDate(t.getDate()-dow);b=t;}
+    else if(k==='pw'){a=new Date(t);a.setDate(t.getDate()-dow-7);b=new Date(a);b.setDate(a.getDate()+6);}
+    else{b=t;a=new Date(t);a.setDate(t.getDate()-(+k-1));}
+    F.value=ymd(a);T.value=ymd(b);
+  });
+  $('#ppcancel').onclick=closePeriodPop;
+  $('#ppok').onclick=async()=>{
+    const f=F.value,t=T.value,er=$('#pperr');
+    if(!f||!t){er.textContent='Укажите обе даты';return;}
+    if(f>t){er.textContent='Дата «С» позже даты «По»';return;}
+    if(t>today){er.textContent='Дата «По» в будущем';return;}
+    if((new Date(t+'T12:00')-new Date(f+'T12:00'))/864e5+1>366){er.textContent='Максимум 366 дней';return;}
+    S.period=f+'_'+t;try{localStorage.setItem('period',S.period);}catch{}
+    closePeriodPop();
+    if(attr==='data-bp'){S.bsel='';S.bdet=null;await loadBP(false);}else load(false);
+  };
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pcus]');if(b){e.stopPropagation();const open=document.getElementById('ppop');if(open){closePeriodPop();return;}openPeriodPop(b);return;}if(!e.target.closest('#ppop'))closePeriodPop();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePeriodPop();});
+const PERIODS = [['today','Сегодня'],['yesterday','Вчера'],['7d','7 дней'],['14d','14 дней'],['30d','30 дней'],['month','Месяц'],['lastmonth','Прошлый']];
+const STATUS = {1:['Активен','ok'],2:['Отключён','bad'],3:['Не оплачен','bad'],7:['Проверка риска','warn'],8:['Ожидает расчёта','warn'],9:['Льготный период','warn'],100:['Закрытие','bad'],101:['Закрыт','mute']};
+const REASON = {0:'',1:'нарушение правил рекламы',2:'проверка прав на IP',3:'риск по платежам',4:'серая зона, аккаунт закрыт',5:'проверка на нарушения',6:'нарушение целостности бизнеса',7:'закрыт навсегда',8:'неиспользуемый аккаунт реселлера',9:'неиспользуемый аккаунт',10:'зонтичный аккаунт',11:'нарушение правил Business Manager',15:'аккаунт скомпрометирован'};
+
+const S = { live:null, liveT:null, lload:false, lerr:null, lq:'', lopen:new Set(), lfilt:(['run','issue','off','all'].includes(localStorage.getItem('lfilt'))?localStorage.getItem('lfilt'):'run'), colOpen:false, attOpen:false, page:(['binom','live','batches','export'].includes(localStorage.getItem('page'))?localStorage.getItem('page'):'batches'), bs:{k:'clicks',dir:-1}, bq:'', bact:true, bsel:'', bdet:null, bload:false, bcamp:localStorage.getItem('bcamp')||'', mode:(localStorage.getItem('mode')==='binom'?'binom':'fb'), batches:[], gb:(localStorage.getItem('gbatch')||''), bq2:'',
+  btag:localStorage.getItem('btag'),
+  bopen:new Set(),blload:false,blerr:null,blTried:new Set(), bchk:new Set(), bsel2:localStorage.getItem('bsel2')||'', bedit:false, bd:null, data:null, period:localStorage.getItem('period')||'7d', cur:null, bm:'all', q:'', filt:'all', sort:{k:'spend',dir:-1}, demo:false, tok:null, loading:false, err:null, showAllAtt:false, nextRefresh:0, binom:null, bstats:null, bmap:{}, berr:null };
+const COOLDOWN=60000; // ручное обновление не чаще раза в минуту
+const clock=ms=>new Date(ms).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});
+let toastT;function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}t.textContent=msg;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',4500);}
+function errBlock(i){ // i = {title,hint,text,code,sub,trace}
+  const det=[i.code!=null?'код '+i.code+(i.sub?'/'+i.sub:''):'',i.trace?'trace '+i.trace:'',i.text||''].filter(Boolean).join(' · ');
+  return `<div class="err" style="font-size:15px">${esc(i.title||'Ошибка')}</div><p style="margin:4px 0;color:var(--ink2)">${esc(i.hint||'')}</p>${det?`<details class="more-info"><summary>Подробнее</summary><div>${esc(det)}</div></details>`:''}`;
+}
+
+const nf = (v,d=0)=>new Intl.NumberFormat('ru',{maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
+function money(v,cur,compact){ if(v==null||isNaN(v)) return '—';
+  try{ return new Intl.NumberFormat('ru',{style:'currency',currency:cur,maximumFractionDigits:Math.abs(v)>=1000||compact?0:2,minimumFractionDigits:0}).format(v);}catch{return nf(v,2)+' '+cur;} }
+const pct=(v,d=2)=>v==null?'—':nf(v,d)+'%';
+const dlt=(c,p)=>p>0?(c-p)/p*100:(c>0?null:0);
+
+const ZERO={spend:0,imp:0,clicks:0,lclicks:0,leads:0,purch:0,rev:0};
+/* ---------- Binom ---------- */
+const hasB=()=>!!S.bstats;
+function bagg(a){
+  if(!S.bstats)return null;
+  const au=S.bstats.auto&&S.bstats.auto.byAccount&&S.bstats.auto.byAccount[a.id]; // автосопоставление по токену с ID аккаунта
+  if(au)return {clicks:au.clicks,leads:au.leads,revenue:au.revenue,bots:au.bots,scroll:au.sc>0?au.sw/au.sc:null,n:0,auto:true};
+  const ids=S.bmap[a.id];if(!ids||!ids.length)return null;
+  const set=new Set(ids.map(String)),r={clicks:0,leads:0,revenue:0,bots:0,n:0};let sw=0,sc=0;
+  for(const c of S.bstats.campaigns)if(set.has(c.id)){r.clicks+=c.clicks;r.leads+=c.leads;r.revenue+=c.revenue;r.bots+=c.bots;r.n++;if(c.scroll!=null&&c.clicks>0){sw+=c.scroll*c.clicks;sc+=c.clicks;}}
+  r.scroll=sc>0?sw/sc:null;
+  return r;
+}
+const sameBCur=a=>S.binom&&a.cur===S.binom.currency;
+const roiOf=a=>a.b&&sameBCur(a)&&a.m.cur.spend>0?(a.b.revenue-a.m.cur.spend)/a.m.cur.spend*100:null;
+const discOf=a=>a.b&&a.m.cur.lclicks>0?(a.b.clicks-a.m.cur.lclicks)/a.m.cur.lclicks*100:null;
+async function loadBinomStatus(){
+  try{S.binom=await (await fetch('/api/binom')).json();if(S.binom.has)S.bmap=await (await fetch('/api/binom/map')).json();}catch{S.binom={has:false};}
+  renderRail();
+}
+async function loadBinomStats(force){
+  S.berr=null;
+  if(S.demo){const j=await (await fetch('/api/binom/stats?demo=1')).json();S.bstats=j;S.bmap=j.map||{};S.binom={has:true,demo:true,currency:'USD',url:'demo'};return;}
+  if(!S.binom||!S.binom.has){S.bstats=null;return;}
+  try{const r=await fetch(`/api/binom/stats?period=${S.period}${force?'&force=1':''}${S.bcamp?'&campaign='+encodeURIComponent(S.bcamp):''}`);const j=await r.json();if(!r.ok)throw new Error(j.error||'Ошибка Binom');S.bstats=j;}
+  catch(e){S.bstats=null;S.berr=e.message;}
+}
+function bcells(a){
+  if(!hasB())return '';
+  if(!a.b)return '<td colspan="4" style="text-align:left;color:var(--ink3)">не привязан к Binom</td>';
+  const d=discOf(a),r=roiOf(a);
+  return `<td class="num">${nf(a.b.clicks)}</td><td class="num ${d!=null&&Math.abs(d)>25?'warnc':''}">${d==null?'—':(d>0?'+':'')+nf(d,0)+'%'}</td><td class="num">${money(a.b.revenue,S.binom.currency)}</td><td class="num ${r==null?'':r>=0?'up':'down'}">${r==null?'—':(r>0?'+':'')+nf(r,0)+'%'}</td>`;
+}
+function agg(days,from,to){const a={...ZERO};for(const d of days){if(d.d>=from&&d.d<=to){for(const k in ZERO)a[k]+=d[k];}}return a;}
+function enrich(a,rr){const r=rr||S.data.ranges;a.m={cur:agg(a.days,r.cur.since,r.cur.until),prev:agg(a.days,r.prev.since,r.prev.until)};return a;}
+const sum=(list,which)=>list.reduce((s,a)=>{const m=a.m[which];for(const k in ZERO)s[k]+=m[k];return s;},{...ZERO});
+const cpl=m=>m.leads>0?m.spend/m.leads:null, cpm=m=>m.imp>0?m.spend/m.imp*1000:null, ctr=m=>m.imp>0?m.clicks/m.imp*100:null, cpc=m=>m.clicks>0?m.spend/m.clicks:null, roas=m=>m.rev>0&&m.spend>0?m.rev/m.spend:null, cpa=m=>m.purch>0?m.spend/m.purch:null;
+
+function attention(){
+  const items=[];
+  for(const a of S.data.accounts){
+    const st=STATUS[a.status]||['Статус '+a.status,'warn'];
+    if(a.status!==1 && a.status!==101){
+      const why=REASON[a.reason]; items.push({lvl:st[1]==='bad'?'bad':'warn',a,code:st[0].toUpperCase(),title:a.name,text:(why?'Причина: '+why+'. ':'')+'Реклама может не откручиваться.'});
+    }
+    if(a.cap>0){const u=a.spent/a.cap; if(u>=.8) items.push({lvl:u>=.95?'bad':'warn',a,code:'ЛИМИТ '+Math.round(u*100)+'%',title:a.name,text:`Потрачено ${money(a.spent,a.cur)} из лимита ${money(a.cap,a.cur)}. Когда лимит кончится, показы остановятся.`});}
+    if(a.status===1 && S.period==='today'){const prev=a.m.prev.spend; if(prev>0&&a.m.cur.spend===0) items.push({lvl:'warn',a,code:'НЕТ СПЕНДА',title:a.name,text:`Вчера ушло ${money(prev,a.cur)}, сегодня пока 0. Проверьте кампании и платёж.`});}
+  }
+  for(const e of S.data.errors||[]) items.push({lvl:'bad',a:null,code:'ОШИБКА '+(e.code??'API'),title:`${e.bm}: ${e.title||'ошибка'}`,text:`${e.hint||e.text||''}${e.trace?' (trace '+e.trace+')':''}`});
+  return items.sort((x,y)=>(y.lvl==='bad')-(x.lvl==='bad'));
+}
+
+const gbIds=()=>{if(!S.gb)return null;const b=S.batches.find(x=>x.id===S.gb);if(!b){S.gb='';try{localStorage.removeItem('gbatch');}catch{}return null;}return new Set(b.ids.map(String));};
+const gbName=()=>{gbIds();const b=S.gb&&S.batches.find(x=>x.id===S.gb);return b?b.name:'';};
+const inGb=(a,g)=>!g||g.has(String(a.id));
+const accs=()=>{const g=gbIds();return S.data.accounts.filter(a=>inGb(a,g)&&(S.bm==='all'||(S.bm==='personal'?a.rel==='personal':a.bmId===S.bm)));};
+function currencies(list){const m={};for(const a of list)m[a.cur]=(m[a.cur]||0)+a.m.cur.spend;return Object.entries(m).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);}
+
+async function loadToken(){S.tok=await (await fetch('/api/token')).json();renderRail();}
+async function load(force){
+  S.loading=true;S.err=null;render();
+  try{
+    const r=await fetch(`/api/data?period=${S.period}${force?'&force=1':''}${S.demo?'&demo=1':''}`);
+    const j=await r.json().catch(()=>({error:'Сервер вернул не-JSON ответ'}));
+    if(r.status===401){S.data=null;S.loading=false;render();return;}
+    if(j.error){
+      const info=j.info||{title:'Не удалось загрузить данные',hint:'',text:j.error};
+      if(j.retryAt)info.hint=(info.hint?info.hint+' ':'')+'Повторить можно после '+clock(j.retryAt)+'.';
+      if(S.data){toast(info.title+'. '+(info.hint||''));S.loading=false;render();return;} // оставляем уже показанные данные
+      S.err=info;S.loading=false;render();return;
+    }
+    S.data=null;j.accounts.forEach(a=>{a.m=null;});S.data=j;j.accounts.forEach(enrich);
+    const cs=currencies(j.accounts); if(!S.cur||!cs.includes(S.cur))S.cur=cs[0]||null;
+    await loadBinomStats(force);
+    if(j.throttled){S.nextRefresh=Date.now()+j.retryIn*1000;toast(`Данные свежие. Обновить можно через ${j.retryIn} с.`);}
+    else if(force&&!j.fromCache)S.nextRefresh=Date.now()+COOLDOWN;
+    if(j.blocked)toast('Meta ограничила запросы. Показаны сохранённые данные.');
+  }catch(e){S.err={title:'Не удалось загрузить данные',hint:'Проверьте, что сервер запущен (node server.js).',text:e.message};}
+  S.loading=false;render();
+}
+
+(function(){const b=document.getElementById('railtog');
+  const set=off=>{document.body.classList.toggle('rail-off',off);b.textContent=off?'»':'«';try{localStorage.setItem('railoff',off?'1':'')}catch{}};
+  let init=false;try{init=localStorage.getItem('railoff')==='1'}catch{}
+  set(init);b.onclick=()=>set(!document.body.classList.contains('rail-off'));})();
+// ---- Страница «Binom»: только данные трекера ----
+function renderBinomPage(v){
+  const B=S.bstats,bc=(S.binom&&S.binom.currency)||'USD';
+  const top=`<div class="top"><h1>Binom</h1>
+    <div class="seg" role="group" aria-label="Период">${periodBtns('data-bp')}</div>
+    <button class="btn ghost" id="brefresh" type="button" ${S.bload?'disabled':''}>${S.bload?'Обновляю…':'Обновить'}</button>
+    <span class="stamp">${B?'обновлено '+new Date(B.updated).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):''}</span></div>`;
+  let h=top;
+  if(S.berr)h+=`<div class="demo-banner bad">Binom: ${esc(S.berr)} <button class="more" id="bfix" type="button">Настроить Binom</button></div>`;
+  if(!B){v.innerHTML=h+`<div class="card empty"><h2>${S.bload?'Загружаю данные Binom…':'Данных Binom пока нет'}</h2></div>`;bindBP();return;}
+  const all=B.campaigns.filter(c=>!c.deleted);
+  const withT=all.filter(c=>c.clicks>0||c.leads>0||c.revenue!==0||c.costs>0);
+  let rows=(S.bact?withT:all).slice();
+  if(S.bq){const q=S.bq.toLowerCase();rows=rows.filter(c=>c.name.toLowerCase().includes(q)||c.id.includes(q)||(c.source||'').toLowerCase().includes(q)||(c.group||'').toLowerCase().includes(q));}
+  const val=c=>({id:+c.id,source:(c.source||'').toLowerCase(),clicks:c.clicks,ctr:c.ctr,leads:c.leads,name:c.name.toLowerCase(),cr:c.cr,epc:c.epc,bots:c.bots,cpc:c.cpc,revenue:c.revenue,costs:c.costs,profit:c.profit,roi:c.costs>0?c.profit/c.costs:-1e9,group:(c.group||'').toLowerCase(),scroll:c.scroll==null?-1:c.scroll})[S.bs.k];
+  rows.sort((x,y)=>{const a=val(x),b=val(y);return (a<b?-1:a>b?1:0)*S.bs.dir;});
+  const T=withT.reduce((s,c)=>({clicks:s.clicks+c.clicks,leads:s.leads+c.leads,revenue:s.revenue+c.revenue,costs:s.costs+c.costs,profit:s.profit+c.profit,bots:s.bots+c.bots,sw:s.sw+(c.scroll!=null?c.scroll*c.clicks:0),sc:s.sc+(c.scroll!=null?c.clicks:0)}),{clicks:0,leads:0,revenue:0,costs:0,profit:0,bots:0,sw:0,sc:0});
+  const K=(l,val,s)=>`<div class="card kpi"><label>${l}</label><div class="v">${val}</div><div class="s">${s||''}</div></div>`;
+  h+=`<section><div class="sec-h"><h2>Итоги периода</h2><span>${withT.length} кампаний с трафиком из ${all.length} · валюта ${esc(bc)}</span></div><div class="kpis">`+
+    K('Клики',nf(T.clicks),T.bots?pct(T.bots/Math.max(T.clicks,1)*100,1)+' — боты':'')+
+    K('Лиды',nf(T.leads),T.clicks>0?'CR '+pct(T.leads/T.clicks*100,2):'')+
+    K('Доход',money(T.revenue,bc),T.clicks>0?'EPC '+money(T.revenue/T.clicks,bc):'')+
+    K('Расход',money(T.costs,bc),'по данным Binom')+
+    K('Профит',money(T.profit,bc),T.costs>0?'ROI '+pct(T.profit/T.costs*100,0):'ROI — (расход не передаётся)')+
+    K('Scroll',T.sc>0?nf(T.sw/T.sc,2):'—','среднее по кликам')+`</div></section>`;
+  const th=(k,l,cls='')=>`<th class="${cls}" data-bs="${k}" ${S.bs.k===k?`aria-sort="${S.bs.dir>0?'ascending':'descending'}"`:''}>${l}${S.bs.k===k?(S.bs.dir>0?' ↑':' ↓'):''}</th>`;
+  let t=`<table style="min-width:1500px"><thead><tr>${th('id','ID','l')}${th('name','Кампания','l')}${th('source','Источник','l')}${th('clicks','Клики')}${th('ctr','LP CTR')}${th('leads','Лиды')}${th('cr','CR')}${th('epc','EPC')}${th('bots','Боты')}${th('cpc','CPC')}${th('revenue','Доход')}${th('costs','Расход')}${th('profit','Профит')}${th('roi','ROI')}${th('group','Группа','l')}${th('scroll','Scroll')}</tr></thead><tbody>`;
+  for(const c of rows){
+    t+=`<tr data-bc="${esc(c.id)}" class="${S.bsel===c.id?'sel':''}"><td class="l num">${esc(c.id)}</td><td class="acc"><b>${esc(c.name)}</b></td><td class="l"><small>${esc(c.source)}</small></td>
+    <td class="num"><b>${nf(c.clicks)}</b></td><td class="num">${pct(c.ctr,2)}</td><td class="num">${nf(c.leads)}</td><td class="num">${pct(c.cr,2)}</td><td class="num">${money(c.epc,bc)}</td><td class="num">${nf(c.bots)}</td><td class="num">${money(c.cpc,bc)}</td>
+    <td class="num">${money(c.revenue,bc)}</td><td class="num">${money(c.costs,bc)}</td><td class="num ${c.profit>0?'up':c.profit<0?'down':''}">${money(c.profit,bc)}</td><td class="num">${c.costs>0?pct(c.profit/c.costs*100,0):'—'}</td><td class="l">${esc(c.group)}</td><td class="num">${c.scroll==null?'—':nf(c.scroll,2)}</td></tr>`;
+  }
+  if(!rows.length)t='<div style="padding:30px;text-align:center;color:var(--ink2)">Ничего не найдено. Измените период или поиск.</div>';
+  else t+='</tbody></table>';
+  h+=`<section><div class="sec-h"><h2>Кампании</h2><span>${rows.length} · нажмите на строку, чтобы увидеть аккаунты из токена T${(B.auto&&B.auto.token)||15}</span></div>
+   <div class="filters"><button class="chip" type="button" id="bact" aria-pressed="${S.bact}">Только с трафиком</button>
+   <input class="search" id="bq" placeholder="Поиск по названию, ID, источнику" value="${esc(S.bq)}" aria-label="Поиск"></div>
+   <div class="card tablewrap">${t}</div></section>`;
+  if(S.bsel){
+    const d=S.bdet&&S.bdet.id===S.bsel?S.bdet:null,c=all.find(x=>x.id===S.bsel);
+    h+=`<section><div class="sec-h"><h2>Аккаунты кампании</h2><span>${esc(c?c.name:S.bsel)} · токен T${(B.auto&&B.auto.token)||15}</span></div>`;
+    if(!d)h+='<div class="card empty"><h2>Загружаю…</h2></div>';
+    else if(d.err)h+=`<div class="demo-banner bad">${esc(d.err)}</div>`;
+    else{
+      const ids=Object.keys(d.auto.byAccount).sort((a,b)=>d.auto.byAccount[b].clicks-d.auto.byAccount[a].clicks),ni=d.auto.noId;
+      h+=`<div class="card tablewrap"><table style="min-width:900px"><thead><tr><th class="l">ID аккаунта</th><th class="l">В Facebook</th><th>Клики</th><th>Лиды</th><th>Доход</th><th>Боты</th></tr></thead><tbody>`+
+      ids.map(id=>{const x=d.auto.byAccount[id],fa=S.data&&S.data.accounts.find(a=>String(a.id)===id);return `<tr><td class="l num">${esc(id)}</td><td class="l">${fa?esc(fa.name)+' <small>'+esc(fa.bmName)+'</small>':'<small>нет в токене</small>'}</td><td class="num"><b>${nf(x.clicks)}</b></td><td class="num">${nf(x.leads)}</td><td class="num">${money(x.revenue,bc)}</td><td class="num">${nf(x.bots)}</td></tr>`;}).join('')+
+      (ni&&(ni.clicks||ni.leads||ni.revenue)?`<tr><td class="l" colspan="2"><small>без ID аккаунта в токене</small></td><td class="num">${nf(ni.clicks)}</td><td class="num">${nf(ni.leads)}</td><td class="num">${money(ni.revenue,bc)}</td><td></td></tr>`:'')+
+      `</tbody></table></div>`;
+    }
+    h+='</section>';
+  }
+  v.innerHTML=h;bindBP();
+}
+function bindBP(){
+  document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=async()=>{S.period=b.dataset.bp;localStorage.setItem('period',S.period);S.bsel='';S.bdet=null;await loadBP(false);});
+  const r=$('#brefresh');if(r)r.onclick=()=>loadBP(true);
+  const f=$('#bfix');if(f)f.onclick=openBinom;
+  const a=$('#bact');if(a)a.onclick=()=>{S.bact=!S.bact;render();};
+  const q=$('#bq');if(q)q.oninput=e=>{S.bq=e.target.value;const p=e.target.selectionStart;render();const n=$('#bq');if(n){n.focus();n.setSelectionRange(p,p);}};
+  document.querySelectorAll('th[data-bs]').forEach(t=>t.onclick=()=>{const k=t.dataset.bs;S.bs=S.bs.k===k?{k,dir:-S.bs.dir}:{k,dir:['name','source','group','id'].includes(k)?1:-1};render();});
+  document.querySelectorAll('tr[data-bc]').forEach(r=>r.onclick=async()=>{const id=r.dataset.bc;if(S.bsel===id){S.bsel='';S.bdet=null;render();return;}S.bsel=id;S.bdet=null;render();
+    try{const j=await (await fetch(`/api/binom/stats?period=${S.period}&campaign=${encodeURIComponent(id)}`)).json();S.bdet=j.error?{id,err:j.error}:{id,auto:j.auto};}catch(e){S.bdet={id,err:e.message};}
+    if(S.bsel===id)render();});
+}
+async function loadBP(force){S.bload=true;render();await loadBinomStats(force);S.bload=false;render();}
+
+// ---- Страница «Кампании»: включено/выключено и статус доставки ----
+const EFF={ACTIVE:['Крутится','ok'],PAUSED:['Выключено','mute'],CAMPAIGN_PAUSED:['Кампания выкл.','mute'],ADSET_PAUSED:['Группа выкл.','mute'],DISAPPROVED:['Отклонено','bad'],WITH_ISSUES:['Есть проблемы','warn'],PENDING_REVIEW:['На проверке','warn'],IN_PROCESS:['Обработка','warn'],PENDING_BILLING_INFO:['Нет оплаты','bad']};
+const effB=e=>{const x=EFF[e]||[e||'—','mute'];return `<span class="st ${x[1]}">${esc(x[0])}</span>`;};
+const tog=on=>`<span class="tog ${on?'on':''}" title="${on?'Включено':'Выключено'}" aria-label="${on?'Включено':'Выключено'}"><i></i></span>`;
+function campInfo(c){
+  const sets=c.adsets||[],adsAll=sets.flatMap(s=>s.ads||[]);
+  const onSets=sets.filter(s=>s.status==='ACTIVE'),onAds=sets.filter(s=>s.status==='ACTIVE').flatMap(s=>(s.ads||[]).filter(a=>a.status==='ACTIVE'));
+  const running=adsAll.some(a=>a.eff==='ACTIVE');
+  let cls,why='';
+  if(running)cls='run';
+  else if(c.status==='ACTIVE'){cls='issue';
+    if(!sets.length)why='нет групп объявлений';
+    else if(!onSets.length)why='все группы выключены';
+    else if(!onAds.length)why='во включённых группах нет включённых объявлений';
+    else{const bad=adsAll.find(a=>['DISAPPROVED','WITH_ISSUES','PENDING_REVIEW','IN_PROCESS','PENDING_BILLING_INFO'].includes(a.eff));why=bad?(EFF[bad.eff]||[bad.eff])[0].toLowerCase():((EFF[c.eff]||[c.eff])[0]).toLowerCase();}
+  }else cls='off';
+  return {cls,why,sets:sets.length,onSets:onSets.length,ads:adsAll.length,onAds:adsAll.filter(a=>a.status==='ACTIVE').length};
+}
+const liveScope=()=>accs().filter(a=>a.status===1);
+async function loadLive(force){
+  if(S.lload)return;
+  S.lload=true;S.lerr=null;if(S.page==='live')render();
+  try{
+    const sc=liveScope();
+    if(!sc.length){S.live={};S.lerr=null;}
+    else{
+      const r=await fetch(`/api/live?accounts=${sc.map(a=>a.id+':'+a.cur).join(',')}${force?'&force=1':''}${S.demo?'&demo=1':''}`);
+      const j=await r.json().catch(()=>({error:'Сервер вернул не-JSON ответ. Перезапустите node server.js.'}));
+      if(!r.ok||j.error)throw new Error(j.error||'Ошибка');
+      S.live=Object.assign(S.live||{},j.accounts);S.liveT=j.updated;
+      if(j.throttled)toast('Данные свежие (обновлялись меньше 30 секунд назад).');
+      if(j.blocked)toast('Meta ограничила запросы до '+clock(j.blocked)+'. Показаны сохранённые данные.');
+    }
+  }catch(e){S.lerr=e.message;}
+  S.lload=false;render();
+}
+function renderLivePage(v){
+  if(!S.live&&!S.lload&&!S.lerr)setTimeout(()=>loadLive(false),0);
+  const sc=liveScope(),bmName=(S.bm==='all'?'Все аккаунты':(S.data.businesses.find(b=>b.id===S.bm)||{}).name)+(gbName()?' · пачка «'+gbName()+'»':'');
+  let h=`<div class="top"><h1>Кампании · ${esc(bmName)}</h1>
+    <button class="btn ghost" id="lrefresh" type="button" ${S.lload?'disabled':''}>${S.lload?'Обновляю…':'Обновить'}</button>
+    <span class="stamp">${S.liveT?'обновлено '+new Date(S.liveT).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}):''}</span></div>`;
+  if(S.lerr)h+=`<div class="demo-banner bad">${esc(S.lerr)}</div>`;
+  const skipped=accs().length-sc.length;
+  const items=[];
+  for(const a of sc){const d=S.live&&S.live[a.id];if(!d)continue;
+    (d.campaigns||[]).forEach(c=>items.push({a,c,i:campInfo(c)}));}
+  const cnt={run:0,issue:0,off:0};items.forEach(x=>cnt[x.i.cls]++);
+  const errs=sc.filter(a=>S.live&&S.live[a.id]&&S.live[a.id].error);
+  if(!S.live&&!S.lload&&!S.lerr)h+='<div class="card empty"><h2>Загрузка кампаний…</h2></div>';
+  h+=`<div class="filters">${[['run','Крутятся',cnt.run],['issue','Включены, но не крутятся',cnt.issue],['off','Выключены',cnt.off],['all','Все',items.length]].map(([k,n,c])=>`<button class="chip" type="button" data-lf="${k}" aria-pressed="${S.lfilt===k}">${n} · ${c}</button>`).join('')}
+    <input class="search" id="lq" placeholder="Поиск по кампании или аккаунту" value="${esc(S.lq||'')}" aria-label="Поиск"></div>`;
+  h+=`<div class="sec-h"><h2>Как читать</h2><span>«Крутится» = есть хотя бы одно объявление со статусом доставки Active (а значит включены кампания, группа и объявление). «Включена, но не крутится» = тумблер кампании включён, а доставки нет.</span></div>`;
+  let rows=items.filter(x=>S.lfilt==='all'||x.i.cls===S.lfilt);
+  if(S.lq){const q=S.lq.toLowerCase();rows=rows.filter(x=>x.c.name.toLowerCase().includes(q)||x.a.name.toLowerCase().includes(q)||x.c.id.includes(q));}
+  const byAcc=new Map();rows.forEach(x=>{if(!byAcc.has(x.a.id))byAcc.set(x.a.id,{a:x.a,list:[]});byAcc.get(x.a.id).list.push(x);});
+  const order={run:0,issue:1,off:2};
+  let t='';
+  if(!rows.length)t='<div style="padding:30px;text-align:center;color:var(--ink2)">'+(S.live?'В этом разделе кампаний нет. Переключите фильтр или выберите другой BM.':'')+'</div>';
+  else{
+    t=`<table style="min-width:900px"><thead><tr><th class="l">Вкл.</th><th class="l">Кампания</th><th class="l">Доставка</th><th>Группы вкл.</th><th>Объявления вкл.</th><th>Бюджет</th><th class="l">Цель</th></tr></thead><tbody>`;
+    for(const {a,list} of byAcc.values()){
+      list.sort((x,y)=>order[x.i.cls]-order[y.i.cls]);
+      t+=`<tr class="grp"><td colspan="7"><b>${esc(a.name)}</b> <span class="bmtag">${esc(a.bmName)}</span> <small>${esc(a.id)} · ${list.length} камп.</small></td></tr>`;
+      for(const {c,i} of list){
+        const open=S.lopen.has(c.id),bud=c.daily!=null?money(c.daily,a.cur)+' / день':(c.lifetime!=null?money(c.lifetime,a.cur)+' всего':'на группах');
+        t+=`<tr data-lc="${esc(c.id)}"><td class="l">${tog(c.status==='ACTIVE')}</td><td class="acc"><div class="accl"><b>${open?'▾':'▸'} ${esc(c.name)}</b></div><small>${esc(c.id)}${i.why?' · <span class="st-inline warn">'+esc(i.why)+'</span>':''}</small></td>
+        <td class="l">${i.cls==='issue'?'<span class="st warn">Не крутится</span>':effB(i.cls==='run'?'ACTIVE':c.eff)}</td>
+        <td class="num">${i.onSets} / ${i.sets}</td><td class="num">${i.onAds} / ${i.ads}</td><td class="num">${bud}</td><td class="l"><small>${esc((c.objective||'').replace('OUTCOME_',''))}</small></td></tr>`;
+        if(open)for(const s of c.adsets){
+          t+=`<tr class="sub"><td class="l">${tog(s.status==='ACTIVE')}</td><td class="acc" style="padding-left:34px"><b>${esc(s.name)}</b><small>группа · ${esc(s.id)}</small></td><td class="l">${effB(s.eff)}</td><td class="num"></td><td class="num">${(s.ads||[]).filter(x=>x.status==='ACTIVE').length} / ${(s.ads||[]).length}</td><td class="num">${s.daily!=null?money(s.daily,a.cur)+' / день':(s.lifetime!=null?money(s.lifetime,a.cur)+' всего':'—')}</td><td></td></tr>`;
+          for(const ad of s.ads||[])t+=`<tr class="sub2"><td class="l">${tog(ad.status==='ACTIVE')}</td><td class="acc" style="padding-left:66px"><span>${esc(ad.name)}</span><small>объявление · ${esc(ad.id)}</small></td><td class="l">${effB(ad.eff)}</td><td></td><td></td><td></td><td></td></tr>`;
+        }
+      }
+    }
+    t+='</tbody></table>';
+  }
+  h+=`<div class="card tablewrap" style="margin-top:8px">${t}</div>`;
+  if(skipped>0)h+=`<div class="stamp" style="margin-top:8px">Не проверялись ${skipped} акк. без статуса «Активен» (отключённые не откручиваются).</div>`;
+  if(errs.length)h+=`<div class="demo-banner bad" style="margin-top:8px">Не загрузились ${errs.length} акк.: ${esc(errs.slice(0,3).map(a=>a.name+' — '+S.live[a.id].error).join('; '))}</div>`;
+  v.innerHTML=h;
+  $('#lrefresh').onclick=()=>loadLive(true);
+  document.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{S.lfilt=b.dataset.lf;try{localStorage.setItem('lfilt',S.lfilt);}catch{}render();});
+  const q=$('#lq');q.oninput=e=>{S.lq=e.target.value;const p=e.target.selectionStart;render();const n=$('#lq');if(n){n.focus();n.setSelectionRange(p,p);}};
+  document.querySelectorAll('tr[data-lc]').forEach(r=>r.onclick=()=>{const id=r.dataset.lc;S.lopen.has(id)?S.lopen.delete(id):S.lopen.add(id);render();});
+}
+
+function renderRail(){
+  const nav=$('#nav'),d=S.data;
+  const gsel=(S.batches.length&&d&&S.page!=='batches')?`<h6>Пачка</h6><select class="gbsel" id="gbsel" aria-label="Пачка аккаунтов"><option value="">Все аккаунты</option>${batchTags().map(([t])=>`<optgroup label="${t?esc(t):'Без тега'}">${S.batches.filter(b=>tagOf(b)===t).map(b=>`<option value="${esc(b.id)}" ${S.gb===b.id?'selected':''}>${esc(b.name)} · ${b.ids.length}</option>`).join('')}</optgroup>`).join('')}</select>`:'';
+  let h=gsel+((d||hasB()||true)?`<h6>Раздел</h6>${(d||(S.tok&&S.tok.has)||S.demo)?`<button class="bmbtn" type="button" data-pg="batches" aria-pressed="${S.page==='batches'}"><b>Пачки</b><small>только выбранные аккаунты</small></button>`:''}<button class="bmbtn" type="button" data-pg="fb" aria-pressed="${S.page==='fb'}"><b>Все аккаунты</b><small>тяжёлый запрос</small></button>${d?`<button class="bmbtn" type="button" data-pg="live" aria-pressed="${S.page==='live'}"><b>Кампании</b><small>вкл / доставка</small></button>`:''}${hasB()?`<button class="bmbtn" type="button" data-pg="binom" aria-pressed="${S.page==='binom'}"><b>Binom</b><small>только трекер</small></button>`:''}<button class="bmbtn" type="button" data-pg="export" aria-pressed="${S.page==='export'}"><b>Экспорт</b><small>выгрузка спендов</small></button>`:'');
+  const fbPage=S.page==='fb'||S.page==='live'||S.page==='export'||(S.page==='binom'&&!hasB());
+  const bmOpen=localStorage.getItem('bmOpen')==='1';
+  if(fbPage){const cb=S.bm==='all'?'Все аккаунты':((d&&d.businesses.find(x=>x.id===S.bm))||{}).name||'';h+=`<h6 style="margin-top:14px"><button type="button" id="bmtoggle" aria-expanded="${bmOpen}" style="all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;width:100%"><span>${bmOpen?'▾':'▸'} Business Manager</span>${bmOpen?'':`<span style="margin-left:auto;text-transform:none;letter-spacing:0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px">${esc(cb)}</span>`}</button></h6>`;}
+  const all=[{id:'all',name:'Все аккаунты',count:d?d.accounts.length:0}].concat(d?d.businesses:[]);
+  for(const b of fbPage&&bmOpen?all:[]){
+    const g=gbIds(),list=!d?[]:d.accounts.filter(a=>inGb(a,g)&&(b.id==='all'||(b.id==='personal'?a.rel==='personal':a.bmId===b.id)));
+    const bad=list.some(a=>a.status!==1&&a.status!==101),warn=list.some(a=>a.cap>0&&a.spent/a.cap>=.8);
+    h+=`<button class="bmbtn" type="button" data-bm="${esc(b.id)}" aria-pressed="${S.bm===b.id}"><b>${esc(b.name)}</b><small>${g?list.length:b.count} акк.</small><span class="dots">${bad?'<i class="dot bad"></i>':''}${warn?'<i class="dot warn"></i>':''}</span></button>`;
+  }
+  nav.innerHTML=h;
+  const tg=nav.querySelector('#bmtoggle');if(tg)tg.onclick=()=>{localStorage.setItem('bmOpen',bmOpen?'0':'1');render();};
+  const gs=nav.querySelector('#gbsel');if(gs)gs.onchange=()=>{S.gb=gs.value;try{localStorage.setItem('gbatch',S.gb);}catch{}render();if(S.page==='live')loadLive(false);};
+  nav.querySelectorAll('[data-pg]').forEach(b=>b.onclick=async()=>{S.page=b.dataset.pg;localStorage.setItem('page',S.page);if(S.page==='binom'&&!S.bstats)await loadBinomStats(false);render();if(S.page==='live'&&!S.live)loadLive(false);});
+  nav.querySelectorAll('[data-bm]').forEach(b=>b.onclick=()=>{S.bm=b.dataset.bm;render();if(S.page==='live')loadLive(false);});
+  const t=S.tok,c=$('#tokchip');c.className='tokchip';
+  if(S.demo){$('#tokline').textContent='Демо-режим';c.classList.add('warn');}
+  else if(!t||!t.has){$('#tokline').textContent='Не подключён';c.classList.add('bad');}
+  else if(!t.valid){$('#tokline').textContent='Недействителен';c.classList.add('bad');}
+  else if(t.expiresAt){const days=Math.ceil((t.expiresAt*1000-Date.now())/864e5);$('#tokline').textContent=days>0?`Ещё ${days} дн.`:'Истёк';if(days<=3)c.classList.add('bad');else if(days<=10)c.classList.add('warn');}
+  else $('#tokline').textContent='Бессрочный';
+  const bc=$('#binomchip');bc.className='tokchip';
+  if(S.berr){$('#binomline').textContent='Ошибка';bc.classList.add('bad');}
+  else if(S.binom&&S.binom.has)$('#binomline').textContent=S.binom.demo?'Демо':'Подключён';
+  else{$('#binomline').textContent='Не подключён';bc.classList.add('warn');}
+}
+
+function onboarding(){
+  return `<div class="card empty">
+    <h2>Подключите аккаунт Meta</h2>
+    <p style="color:var(--ink2);margin:0 0 6px">Нужен токен доступа к Marketing API. Получить его можно за минуту:</p>
+    <ol>
+      <li>Откройте developers.facebook.com → ваше приложение → <b>Use cases → Customize → Tools</b>.</li>
+      <li>Отметьте <b>ads_read</b> и <b>business_management</b>, нажмите <b>Get Token</b>.</li>
+      <li>Скопируйте токен и вставьте ниже.</li>
+    </ol>
+    <div class="field"><input id="obin" type="password" placeholder="EAAB…" autocomplete="off" spellcheck="false"><button class="btn" id="obsave" type="button">Проверить и сохранить</button></div>
+    <div class="err" id="oberr" role="alert"></div>
+    <button class="btn ghost" id="obdemo" type="button">Посмотреть на демо-данных</button>
+  </div>`;
+}
+
+const view=()=>$('#view');
+function render(){
+  renderRail();
+  const v=view();
+  if(S.page==='binom'&&hasB()){renderBinomPage(v);return;}
+  if(S.data&&S.page==='export'){renderExportPage(v);return;}
+  if(S.page==='batches'&&(S.demo?S.data:(S.tok&&S.tok.has))){renderBatchesPage(v);return;}
+  if(!S.data){
+    if(S.loading){v.innerHTML=`<div class="top"><h1>Обзор</h1></div><div class="kpis">${'<div class="card kpi"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%;height:26px;margin-top:10px"></div></div>'.repeat(6)}</div>`;return;}
+    if(S.err){v.innerHTML=`<div class="card empty"><h2>Данные не загрузились</h2>${errBlock(S.err)}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="retry" type="button">Повторить</button><button class="btn ghost" id="chtok" type="button">Сменить токен</button></div></div>`;$('#retry').onclick=()=>load(true);$('#chtok').onclick=openTok;return;}
+    if(S.tok&&S.tok.has&&!S.demo){
+      v.innerHTML=`<div class="card empty"><h2>Загрузка всех аккаунтов</h2>
+        <p style="color:var(--ink2);margin:0 0 8px">Meta придётся обойти все Business Manager и каждый рекламный аккаунт. При большом числе аккаунтов это <b>долгий запрос (может занять минуты)</b>, и он <b>тратит лимиты Graph API</b>: при превышении Meta ставит паузу на несколько минут и данные перестают обновляться.</p>
+        <p style="color:var(--ink2);margin:0 0 14px">Если нужны не все аккаунты, откройте «Пачки»: там загружаются только аккаунты выбранной пачки.</p>
+        <div style="display:flex;gap:8px"><button class="btn ghost" id="gbat" type="button">Открыть «Пачки»</button><button class="btn" id="gall" type="button">Всё равно загрузить все аккаунты</button></div></div>`;
+      $('#gall').onclick=()=>load(false);
+      $('#gbat').onclick=()=>{S.page='batches';try{localStorage.setItem('page','batches');}catch{}render();};
+      return;
+    }
+    v.innerHTML=onboarding();bindOnboarding();return;
+  }
+  if(S.page==='live'){renderLivePage(v);return;}
+  S.data.accounts.forEach(a=>{a.b=S.bstats?bagg(a):null;});
+  const list=accs();
+  const curs=currencies(list.length?list:S.data.accounts);
+  if(!curs.includes(S.cur))S.cur=curs[0]||null;
+  const inCur=list.filter(a=>a.cur===S.cur);
+  const C=sum(inCur,'cur'),P=sum(inCur,'prev');
+  const att=attention().filter(i=>!i.a||list.includes(i.a));
+  const upd=new Date(S.data.updated);const stale=Date.now()-upd>10*60000;
+  const bmName=(S.bm==='all'?'Все аккаунты':(S.data.businesses.find(b=>b.id===S.bm)||{}).name)+(gbName()?' · пачка «'+gbName()+'»':'');
+
+  let h=`${S.data.demo?'<div class="demo-banner">Демо-режим: данные тестовые. Подключите токен, чтобы увидеть свои аккаунты.</div>':''}
+  ${S.data.blocked?`<div class="demo-banner bad">Meta ограничила запросы до ${clock(S.data.blocked.until)}. Показаны сохранённые данные, обновление сейчас не отправляется.</div>`:''}
+  <div class="top">
+    <h1>${esc(bmName)}</h1>
+    <div class="seg" role="group" aria-label="Период">${periodBtns('data-p')}</div>
+    ${hasB()?`<div class="seg" role="group" aria-label="Порядок данных" title="Что главное: данные Facebook или Binom"><button type="button" data-m="fb" aria-pressed="${S.mode==='fb'}">FB first</button><button type="button" data-m="binom" aria-pressed="${S.mode==='binom'}">Binom first</button></div>`:''}
+    ${hasB()&&S.bstats&&S.bstats.campaigns&&S.bstats.campaigns.length?`<select class="sel" id="campsel" aria-label="Кампания Binom" title="Кампания Binom, внутри которой ищутся ID аккаунтов"><option value="">Binom: все кампании</option>${S.bstats.campaigns.filter(c=>!c.deleted).slice().sort((x,y)=>y.clicks-x.clicks).map(c=>`<option value="${esc(c.id)}" ${String(c.id)===S.bcamp?'selected':''}>${esc(c.name)}${c.clicks?' · '+nf(c.clicks):''}</option>`).join('')}</select>`:''}
+    <select class="sel" id="cursel" aria-label="Валюта">${curs.map(c=>`<option ${c===S.cur?'selected':''}>${c}</option>`).join('')}</select>
+    ${att.length?`<button class="btn ghost attbtn ${att.some(i=>i.lvl==='bad')?'bad':''}" id="attbtn" type="button" aria-expanded="${S.attOpen}" title="Проблемные аккаунты и лимиты">⚠ Внимание <b>${att.length}</b></button>`:''}
+    <button class="btn ghost" id="refresh" type="button" ${S.loading?'disabled':''}>${S.loading?'Обновляю…':'Обновить'}</button>
+    <span class="stamp ${stale?'stale':''}">обновлено ${upd.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})}${stale?' · данные устарели':''}</span>
+  </div>`;
+
+  const shown=S.showAllAtt?att:att.slice(0,4);
+  if(S.attOpen)h+=`<section><div class="sec-h"><h2>Требует внимания</h2><span>${att.length?att.length+' шт.':''}</span></div>
+  ${att.length?`<div class="strips">${shown.map((i,n)=>`<button class="strip ${i.lvl}" type="button" data-att="${n}"><span class="code">${esc(i.code)}</span><span class="tx"><b>${esc(i.title)}</b><span>${esc(i.text)}</span></span><span class="go">${i.a?'открыть →':''}</span></button>`).join('')}</div>${att.length>4?`<button class="more" id="more" type="button">${S.showAllAtt?'Свернуть':'Показать все '+att.length}</button>`:''}`:'<div class="calm">Всё в порядке: отключённых аккаунтов и близких лимитов нет.</div>'}</section>`;
+
+  const kd=(c,p,inv)=>{const x=dlt(c,p);if(x==null)return '<div class="d flat">нет базы</div>';if(Math.abs(x)<.05)return '<div class="d flat">0%</div>';const good=inv?x<0:x>0;return `<div class="d ${good?'up':'down'}">${x>0?'▲':'▼'} ${nf(Math.abs(x),1)}%</div>`;};
+  const K=(l,val,delta,sub)=>`<div class="card kpi"><label>${l}</label><div class="v">${val}</div>${delta}<div class="s">${sub||''}</div></div>`;
+  if(S.berr)h+=`<div class="demo-banner bad">Binom: ${esc(S.berr)} <button class="more" id="bfix" type="button">Настроить Binom</button></div>`;
+  if(S.bstats&&S.bstats.auto){const au=S.bstats.auto,n=Object.keys(au.byAccount||{}).length;
+    if(!au.ok)h+=`<div class="demo-banner bad">Binom: не удалось получить статистику по токену T${au.token} (${esc(au.error||'ошибка')}). Проверьте номер токена в настройках Binom. Пока работает только ручная привязка кампаний.</div>`;
+    else if(n===0&&S.bstats.campaigns.some(c=>c.clicks>0))h+=`<div class="demo-banner">Binom: в токене T${au.token} нет ID аккаунтов за этот период${au.unmatched&&au.unmatched.length?' (значения вроде «'+esc(au.unmatched[0])+'»)':''}. Проверьте, что ссылка передаёт ID аккаунта в этот токен, или привяжите кампании вручную в панели аккаунта.</div>`;}
+  let fbK=`<section><div class="sec-h"><h2>Итоги периода</h2><span>${S.cur?`в ${S.cur} · ${inCur.length} из ${list.length} акк.`:''} · к предыдущим ${S.data.ranges.days} дн.</span></div><div class="kpis">`+
+    K('Спенд',money(C.spend,S.cur),kd(C.spend,P.spend,false).replace('up','neutral').replace('down','neutral'),`ср. ${money(C.spend/S.data.ranges.days,S.cur,true)} в день`)+
+    K('Лиды',nf(C.leads),kd(C.leads,P.leads,false),`CPL ${cpl(C)==null?'—':money(cpl(C),S.cur)}`)+
+    K('Покупки',nf(C.purch),kd(C.purch,P.purch,false),C.rev>0?`ROAS ${nf(roas(C),2)}× · CPA ${money(cpa(C),S.cur)}`:'выручка не передаётся')+
+    K('CPM',cpm(C)==null?'—':money(cpm(C),S.cur),kd(cpm(C)||0,cpm(P)||0,true),`${nf(C.imp)} показов`)+
+    K('CTR',pct(ctr(C)),kd(ctr(C)||0,ctr(P)||0,false),'по всем кликам')+
+    K('Клики',nf(C.clicks),kd(C.clicks,P.clicks,false),`CPC ${cpc(C)==null?'—':money(cpc(C),S.cur)}`)+
+  `</div></section>`;
+
+  let bK='';
+  if(hasB()){
+    const mapped=inCur.filter(a=>a.b);
+    const BC=mapped.reduce((s,a)=>({clicks:s.clicks+a.b.clicks,leads:s.leads+a.b.leads,revenue:s.revenue+a.b.revenue,bots:s.bots+a.b.bots,spend:s.spend+a.m.cur.spend,lclicks:s.lclicks+a.m.cur.lclicks}),{clicks:0,leads:0,revenue:0,bots:0,spend:0,lclicks:0});
+    const same=S.cur===S.binom.currency,bc=S.binom.currency;
+    const dd=BC.lclicks>0?(BC.clicks-BC.lclicks)/BC.lclicks*100:null;
+    const prof=BC.revenue-BC.spend;
+    bK=`<section><div class="sec-h"><h2>Binom</h2><span>привязано ${mapped.length} из ${inCur.length} акк. в ${S.cur||''}${same?'':' · профит и ROI считаются только для валюты Binom ('+esc(bc)+')'}</span></div><div class="kpis">`+
+      K('Клики Binom',nf(BC.clicks),'<div class="d neutral">'+(dd==null?'—':(dd>0?'+':'')+nf(dd,0)+'% к FB')+'</div>',`FB по ссылке: ${nf(BC.lclicks)}`)+
+      K('Лиды Binom',nf(BC.leads),'<div class="d flat">&nbsp;</div>',same&&BC.leads>0?`CPL ${money(BC.spend/BC.leads,S.cur)}`:'')+
+      K('Доход',money(BC.revenue,bc),'<div class="d flat">&nbsp;</div>','по привязанным аккаунтам')+
+      K('Профит',same?money(prof,bc):'—',same?`<div class="d ${prof>=0?'up':'down'}">${prof>=0?'▲':'▼'}</div>`:'<div class="d flat">&nbsp;</div>','доход минус спенд FB')+
+      K('ROI',same&&BC.spend>0?pct(prof/BC.spend*100,0):'—','<div class="d flat">&nbsp;</div>','')+
+      K('Боты',nf(BC.bots),'<div class="d flat">&nbsp;</div>',BC.clicks>0?pct(BC.bots/BC.clicks*100,1)+' кликов':'')+
+    `</div></section>`;
+  }
+  h+=S.mode==='binom'?bK+fbK:fbK+bK;
+  h+=`<section class="split"><div class="card panel"><div class="sec-h"><h2>Спенд по дням</h2><span>${S.cur||''}</span></div><div class="chartwrap" id="chart"></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>этот период</span><span><i style="background:#9AA7B3"></i>предыдущий (линия)</span></div></div>
+    <div class="card panel"><div class="sec-h"><h2>Спенд по BM</h2><span>${S.cur||''}</span></div><div class="share" id="share"></div></div></section>`;
+
+  const bm=S.mode==='binom'&&hasB();
+  const rows=bm?bRows(list):tableRows(list);
+  h+=`<section><div class="sec-h"><h2>${bm?'Binom → аккаунты FB':'Аккаунты'}</h2><span>${rows.length}${bm?' ID из токена T'+((S.bstats&&S.bstats.auto&&S.bstats.auto.token)||15):' из '+list.length}</span></div>
+   <div class="filters">${[['all','Все'],['att','Требуют внимания'],['act','Активные'],['off','Отключённые']].map(([k,n])=>`<button class="chip" type="button" data-f="${k}" aria-pressed="${S.filt===k}">${n}</button>`).join('')}
+   <input class="search" id="q" placeholder="Поиск по названию или ID" value="${esc(S.q)}" aria-label="Поиск">${bm?'':colPicker()}</div>
+   <div class="card tablewrap" id="tbl">${bm?bTableHtml(rows):tableHtml(rows)}</div>${bm?bUnattr(rows):''}</section>`;
+  v.innerHTML=h;
+  bindMain(list,att,shown);
+  const bf=$('#bfix');if(bf)bf.onclick=openBinom;
+  drawChart(inCur);drawShare(list);
+}
+
+// ---- режим «Binom first»: строки = ID аккаунтов из Binom, к ним подцеплены данные FB ----
+function bRows(list){
+  const rows=[],seen=new Set();
+  for(const a of list)if(a.b){rows.push({id:String(a.id),a,b:a.b});seen.add(String(a.id));}
+  const au=S.bstats&&S.bstats.auto&&S.bstats.auto.byAccount||{};
+  if(S.bm==='all'&&!gbIds())for(const id of Object.keys(au))if(!seen.has(id)&&!S.data.accounts.some(a=>String(a.id)===id))rows.push({id,a:null,b:au[id]});
+  let r=rows;
+  if(S.q){const q=S.q.toLowerCase();r=r.filter(x=>x.id.includes(q)||(x.a&&x.a.name.toLowerCase().includes(q)));}
+  const sk=S.sort.k,d=S.sort.dir;
+  const val=x=>({name:x.a?x.a.name.toLowerCase():'~'+x.id,bclicks:x.b.clicks,bscroll:x.b.scroll!=null?x.b.scroll:-1,bleads:x.b.leads,brev:x.b.revenue,bbots:x.b.bots,spend:x.a?x.a.m.cur.spend:-1,lclicks:x.a?x.a.m.cur.lclicks:-1,disc:x.a?(discOf(x.a)??-1e9):-1e9,roi:x.a?(roiOf(x.a)??-1e9):-1e9})[sk];
+  r.sort((x,y)=>{const a=val(x),b=val(y);return a===undefined||b===undefined?0:(a<b?-1:a>b?1:0)*d;});
+  return r;
+}
+function bTableHtml(rows){
+  if(!rows.length)return '<div style="padding:30px;text-align:center;color:var(--ink2)">В Binom нет кликов с ID аккаунта за этот период. Проверьте номер токена в настройках Binom или привяжите кампании вручную в панели аккаунта.</div>';
+  const th=(k,l,cls='')=>`<th class="${cls}" data-s="${k}" ${S.sort.k===k?`aria-sort="${S.sort.dir>0?'ascending':'descending'}"`:''}>${l}${S.sort.k===k?(S.sort.dir>0?' ↑':' ↓'):''}</th>`;
+  let t=`<table style="min-width:1350px"><thead><tr>${th('name','ID аккаунта','l')}${th('bclicks','Клики Binom')}${th('bscroll','Скролл')}${th('bleads','Лиды')}${th('brev','Доход')}${th('bbots','Боты')}${th('lclicks','Клики FB')}${th('disc','Расхожд.')}${th('spend','Спенд FB')}${th('roi','ROI')}</tr></thead><tbody>`;
+  for(const x of rows){
+    const a=x.a,b=x.b,same=a&&sameBCur(a),dsc=a?discOf(a):null,roi=a?roiOf(a):null;
+    t+=`<tr data-acc="${esc(x.id)}"><td class="acc"><b>${a?esc(a.name):'act_'+esc(x.id)}</b><small>${a?esc(a.bmName)+' · act_'+esc(x.id):'нет в Facebook-токене'}</small></td>
+    <td class="num"><b>${nf(b.clicks)}</b></td><td class="num">${b.scroll!=null?pct(b.scroll,1):'—'}</td><td class="num">${nf(b.leads)}</td><td class="num">${money(b.revenue,S.binom.currency)}</td><td class="num">${nf(b.bots)}</td>
+    <td class="num">${a?nf(a.m.cur.lclicks):'—'}</td>
+    <td class="num ${dsc!=null&&Math.abs(dsc)>25?'bad':''}">${dsc==null?'—':(dsc>0?'+':'')+nf(dsc,0)+'%'}</td>
+    <td class="num">${a?money(a.m.cur.spend,a.cur):'—'}</td>
+    <td class="num">${roi==null||!same?'—':pct(roi,0)}</td></tr>`;
+  }
+  const bc=rows.reduce((s,x)=>s+x.b.clicks,0),bl=rows.reduce((s,x)=>s+x.b.leads,0),br=rows.reduce((s,x)=>s+x.b.revenue,0),bb=rows.reduce((s,x)=>s+x.b.bots,0),fl=rows.reduce((s,x)=>s+(x.a?x.a.m.cur.lclicks:0),0);
+  return t+`</tbody><tfoot><tr><td class="l">Итого · ${rows.length}</td><td class="num">${nf(bc)}</td><td class="num">${(()=>{let w=0,c=0;for(const x of rows)if(x.b.scroll!=null&&x.b.clicks>0){w+=x.b.scroll*x.b.clicks;c+=x.b.clicks;}return c>0?pct(w/c,1):'—';})()}</td><td class="num">${nf(bl)}</td><td class="num">${money(br,S.binom.currency)}</td><td class="num">${nf(bb)}</td><td class="num">${nf(fl)}</td><td></td><td></td><td></td></tr></tfoot></table>`;
+}
+function bUnattr(rows){
+  const all=(S.bstats&&S.bstats.campaigns||[]).reduce((s,c)=>s+c.clicks,0),m=rows.reduce((s,x)=>s+x.b.clicks,0),d=all-m;
+  if(d<=0)return '';
+  return `<div class="calm" style="margin-top:10px">Без ID аккаунта: ${nf(d)} из ${nf(all)} кликов Binom за период — кампании без токена T${(S.bstats.auto&&S.bstats.auto.token)||15} или не из Facebook.</div>`;
+}
+
+function tableRows(list){
+  let rows=list.slice();
+  const attIds=new Set(attention().filter(i=>i.a).map(i=>i.a.id));
+  if(S.filt==='att')rows=rows.filter(a=>attIds.has(a.id));
+  if(S.filt==='act')rows=rows.filter(a=>a.status===1);
+  if(S.filt==='off')rows=rows.filter(a=>a.status!==1);
+  if(S.q){const q=S.q.toLowerCase();rows=rows.filter(a=>a.name.toLowerCase().includes(q)||String(a.id).includes(q));}
+  const k=S.sort.k,d=S.sort.dir;
+  const val=a=>({name:a.name.toLowerCase(),status:a.status,spend:a.m.cur.spend,delta:dlt(a.m.cur.spend,a.m.prev.spend)??1e9,lclicks:a.m.cur.lclicks,bclicks:a.b?a.b.clicks:-1,bscroll:a.b&&a.b.scroll!=null?a.b.scroll:-1,disc:discOf(a)??-1e9,brev:a.b?a.b.revenue:-1,roi:roiOf(a)??-1e9,leads:a.m.cur.leads,cpl:cpl(a.m.cur)??1e12,cpm:cpm(a.m.cur)??-1,ctr:ctr(a.m.cur)??-1,cap:a.cap>0?a.spent/a.cap:-1,bal:a.balance})[k];
+  rows.sort((x,y)=>{const a=val(x),b=val(y);return (a<b?-1:a>b?1:0)*d;});
+  return rows;
+}
+const COLS=[['status','Статус'],['spend','Спенд'],['delta','Δ к прошлому периоду'],['lclicks','Клики FB'],['bclicks','Клики Binom','b'],['bscroll','Скролл','b'],['disc','Расхождение','b'],['brev','Доход Binom','b'],['roi','ROI','b'],['leads','Лиды'],['cpl','CPL'],['cpm','CPM'],['ctr','CTR'],['cap','Лимит'],['bal','К оплате'],['spark','Динамика']];
+const COL_SHORT={bscroll:'Скролл',delta:'Δ',disc:'Расхожд.',brev:'Доход',bclicks:'Клики Binom'};
+let HIDE;try{HIDE=new Set(JSON.parse(localStorage.getItem('hidecols')||'null')||['status','delta','spark']);}catch{HIDE=new Set(['status','delta','spark']);}
+const saveHide=()=>{try{localStorage.setItem('hidecols',JSON.stringify([...HIDE]));}catch{}};
+const visCols=()=>COLS.filter(c=>(!c[2]||hasB())&&!HIDE.has(c[0])).map(c=>c[0]);
+function colPicker(){
+  const n=COLS.filter(c=>(!c[2]||hasB())&&HIDE.has(c[0])).length;
+  return `<div class="colpick"><button class="chip" type="button" id="colbtn" aria-expanded="${!!S.colOpen}">Колонки${n?' · скрыто '+n:''}</button>${S.colOpen?`<div class="colmenu" role="group" aria-label="Колонки таблицы">${COLS.filter(c=>!c[2]||hasB()).map(c=>`<label><input type="checkbox" data-col="${c[0]}" ${HIDE.has(c[0])?'':'checked'}> ${esc(c[1])}</label>`).join('')}<button class="more" type="button" id="colreset">Сбросить</button></div>`:''}</div>`;
+}
+function tableHtml(rows){
+  if(!rows.length)return '<div style="padding:30px;text-align:center;color:var(--ink2)">Ничего не найдено. Измените фильтр или поисковый запрос.</div>';
+  const vc=visCols(),has=k=>vc.includes(k);
+  const th=(k,l,cls='')=>`<th class="${cls}" data-s="${k}" ${S.sort.k===k?`aria-sort="${S.sort.dir>0?'ascending':'descending'}"`:''}>${l}${S.sort.k===k?(S.sort.dir>0?' ↑':' ↓'):''}</th>`;
+  const lab=k=>COL_SHORT[k]||(COLS.find(c=>c[0]===k)||[])[1];
+  let t=`<table style="min-width:${260+vc.length*105}px"><thead><tr>${has('status')?th('status','Статус'):''}${th('name','Аккаунт','l')}${vc.filter(k=>k!=='status').map(k=>k==='spark'?'<th>Динамика</th>':th(k,lab(k))).join('')}</tr></thead><tbody>`;
+  for(const a of rows){
+    const st=STATUS[a.status]||['Статус '+a.status,'warn'],m=a.m.cur,x=dlt(m.spend,a.m.prev.spend),u=a.cap>0?a.spent/a.cap:null,d=discOf(a),r=roiOf(a);
+    const cell={
+      spend:`<td class="num"><b>${money(m.spend,a.cur)}</b></td>`,
+      delta:`<td class="num ${x==null||x<=0?'flat':''}">${x==null?'новый':(x>0?'+':'')+nf(x,0)+'%'}</td>`,
+      lclicks:`<td class="num">${nf(m.lclicks)}</td>`,
+      bclicks:a.b?`<td class="num">${nf(a.b.clicks)}</td>`:`<td class="num" style="color:var(--ink3)">не привязан</td>`,
+      bscroll:`<td class="num">${a.b&&a.b.scroll!=null?pct(a.b.scroll,1):'—'}</td>`,
+      disc:`<td class="num ${d!=null&&Math.abs(d)>25?'warnc':''}">${d==null?'—':(d>0?'+':'')+nf(d,0)+'%'}</td>`,
+      brev:`<td class="num">${a.b?money(a.b.revenue,S.binom&&S.binom.currency):'—'}</td>`,
+      roi:`<td class="num ${r==null?'':r>=0?'up':'down'}">${r==null?'—':(r>0?'+':'')+nf(r,0)+'%'}</td>`,
+      leads:`<td class="num">${nf(m.leads)}</td>`,
+      cpl:`<td class="num">${cpl(m)==null?'—':money(cpl(m),a.cur)}</td>`,
+      cpm:`<td class="num">${cpm(m)==null?'—':money(cpm(m),a.cur)}</td>`,
+      ctr:`<td class="num">${pct(ctr(m))}</td>`,
+      cap:`<td class="num">${u==null?'<span style="color:var(--ink3)">без лимита</span>':nf(u*100,0)+'%<span class="cap"><i class="'+(u>=.95?'bad':u>=.8?'warn':'')+'" style="width:'+Math.min(100,u*100)+'%"></i></span>'}</td>`,
+      bal:`<td class="num">${a.balance>0?money(a.balance,a.cur):'—'}</td>`,
+      spark:`<td>${spark(a)}</td>`};
+    t+=`<tr data-acc="${esc(a.id)}">${has('status')?`<td class="l"><span class="st ${st[1]}">${esc(st[0])}</span></td>`:''}<td class="acc"><div class="accl"><b>${esc(a.name)}</b><span class="bmtag">${esc(a.bmName)}</span></div><small>${esc(a.id)}${has('status')?'':' · <span class="st-inline '+st[1]+'">'+esc(st[0])+'</span>'}</small></td>${vc.filter(k=>k!=='status').map(k=>cell[k]).join('')}</tr>`;
+  }
+  t+='</tbody>';
+  const same=rows.filter(a=>a.cur===S.cur);
+  if(same.length){
+    const T=sum(same,'cur'),Pp=sum(same,'prev'),x=dlt(T.spend,Pp.spend),bs=hasB()?same.filter(a=>a.b):[],bcl=bs.reduce((s,a)=>s+a.b.clicks,0),brv=bs.reduce((s,a)=>s+a.b.revenue,0);
+    const f={spend:`<td class="num">${money(T.spend,S.cur)}</td>`,delta:`<td class="num">${x==null?'':(x>0?'+':'')+nf(x,0)+'%'}</td>`,lclicks:`<td class="num">${nf(T.lclicks)}</td>`,bclicks:`<td class="num">${nf(bcl)}</td>`,bscroll:`<td class="num">${(()=>{let w=0,c=0;for(const a of bs)if(a.b.scroll!=null&&a.b.clicks>0){w+=a.b.scroll*a.b.clicks;c+=a.b.clicks;}return c>0?pct(w/c,1):'—';})()}</td>`,brev:`<td class="num">${money(brv,S.binom&&S.binom.currency)}</td>`,leads:`<td class="num">${nf(T.leads)}</td>`,cpl:`<td class="num">${cpl(T)==null?'—':money(cpl(T),S.cur)}</td>`,cpm:`<td class="num">${cpm(T)==null?'—':money(cpm(T),S.cur)}</td>`,ctr:`<td class="num">${pct(ctr(T))}</td>`};
+    t+=`<tfoot><tr>${has('status')?'<td></td>':''}<td class="l">Итого в ${esc(S.cur)} · ${same.length} акк.</td>${vc.filter(k=>k!=='status').map(k=>f[k]||'<td></td>').join('')}</tr></tfoot>`;
+  }
+  return t+'</table>';
+}
+function spark(a){
+  const r=S.data.ranges,d=a.days.filter(x=>x.d>=r.cur.since&&x.d<=r.cur.until).map(x=>x.spend);
+  if(d.length<2)return '';const mx=Math.max(...d,1e-9),w=70,h=22;
+  const p=d.map((y,i)=>`${(i/(d.length-1)*w).toFixed(1)},${(h-2-(y/mx)*(h-4)).toFixed(1)}`).join(' ');
+  return `<svg width="${w}" height="${h}" aria-hidden="true"><polyline points="${p}" fill="none" stroke="#2540F2" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+function dayList(s,e){const o=[];for(let d=new Date(s+'T12:00:00Z');d<=new Date(e+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1))o.push(d.toISOString().slice(0,10));return o;}
+function drawChart(inCur){
+  const el=$('#chart');if(!el)return;const r=S.data.ranges;
+  const cd=dayList(r.cur.since,r.cur.until),pd=dayList(r.prev.since,r.prev.until);
+  const by=(days)=>{const m={};for(const a of inCur)for(const x of a.days)m[x.d]=(m[x.d]||0)+x.spend;return days.map(d=>m[d]||0);};
+  const cv=by(cd),pv=by(pd);
+  if(!cv.some(x=>x>0)&&!pv.some(x=>x>0)){el.innerHTML='<div style="padding:50px 0;text-align:center;color:var(--ink2)">За выбранный период расходов нет.</div>';return;}
+  const W=760,H=230,L=46,B=26,T=10,n=cv.length,mx=Math.max(...cv,...pv,1e-9)*1.1,bw=(W-L)/n;
+  const y=v=>T+(H-T-B)*(1-v/mx);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Спенд по дням">`;
+  for(let i=0;i<=3;i++){const val=mx/1.1*i/3,yy=y(val);s+=`<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="#E4E9ED"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${nf(val,val<10?1:0)}</text>`;}
+  cv.forEach((val,i)=>{const x=L+i*bw+bw*.15,w=bw*.7;s+=`<rect x="${x}" y="${y(val)}" width="${w}" height="${Math.max(0,H-B-y(val))}" rx="2" fill="#2540F2" opacity=".9"/>`;
+    if(n<=16||i%Math.ceil(n/12)===0)s+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle">${cd[i].slice(8)}.${cd[i].slice(5,7)}</text>`;});
+  if(n>1)s+=`<polyline fill="none" stroke="#9AA7B3" stroke-width="2" stroke-dasharray="4 3" points="${pv.map((val,i)=>`${L+i*bw+bw/2},${y(val)}`).join(' ')}"/>`;
+  cv.forEach((_,i)=>{s+=`<rect data-i="${i}" x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent"/>`;});
+  el.innerHTML=s+'</svg><div class="tip" id="tip"></div>';
+  const tip=$('#tip');
+  el.querySelectorAll('rect[data-i]').forEach(rc=>{rc.onmousemove=e=>{const i=+rc.dataset.i,b=el.getBoundingClientRect();tip.style.display='block';tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px';tip.innerHTML=`${cd[i]}<br><b>${money(cv[i],S.cur)}</b><br>раньше: ${money(pv[i],S.cur)}`;};rc.onmouseleave=()=>tip.style.display='none';});
+}
+function drawShare(list){
+  const el=$('#share');if(!el)return;const m={};
+  for(const a of list.filter(a=>a.cur===S.cur)){const k=a.bmName;m[k]=(m[k]||0)+a.m.cur.spend;}
+  const e=Object.entries(m).sort((a,b)=>b[1]-a[1]),tot=e.reduce((s,x)=>s+x[1],0);
+  el.innerHTML=tot>0?e.map(([n,v])=>`<div class="row"><b>${esc(n)}</b><span class="num">${money(v,S.cur)} · ${nf(v/tot*100,0)}%</span><div class="bar"><i style="width:${v/tot*100}%"></i></div></div>`).join(''):'<div style="color:var(--ink2)">Нет расходов в этой валюте.</div>';
+}
+
+function bindMain(list,att,shown){
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{S.period=b.dataset.p;localStorage.setItem('period',S.period);load(false);});
+  const cs=$('#campsel');if(cs)cs.onchange=async e=>{S.bcamp=e.target.value;localStorage.setItem('bcamp',S.bcamp);await loadBinomStats(false);render();};
+  $('#cursel').onchange=e=>{S.cur=e.target.value;render();};
+  $('#refresh').onclick=()=>{const left=Math.ceil((S.nextRefresh-Date.now())/1000);if(left>0&&!S.demo){toast(`Данные уже свежие. Обновить можно через ${left} с.`);return;}load(true);};
+  tickRefresh();
+  const cb=$('#colbtn');if(cb)cb.onclick=()=>{S.colOpen=!S.colOpen;render();};
+  document.querySelectorAll('[data-col]').forEach(i=>i.onchange=()=>{i.checked?HIDE.delete(i.dataset.col):HIDE.add(i.dataset.col);saveHide();render();});
+  const cr=$('#colreset');if(cr)cr.onclick=()=>{HIDE=new Set(['status','delta','spark']);saveHide();render();};
+  const ab=$('#attbtn');if(ab)ab.onclick=()=>{S.attOpen=!S.attOpen;render();};
+  const mo=$('#more');if(mo)mo.onclick=()=>{S.showAllAtt=!S.showAllAtt;render();};
+  document.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const i=shown[+b.dataset.att];if(i.a)openDrawer(i.a);});
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.filt=b.dataset.f;render();});
+  $('#q').oninput=e=>{S.q=e.target.value;$('#tbl').innerHTML=(S.mode==='binom'&&hasB())?bTableHtml(bRows(list)):tableHtml(tableRows(list));bindTable();};
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;localStorage.setItem('mode',S.mode);S.sort={k:S.mode==='binom'?'bclicks':'spend',dir:-1};render();});
+  bindTable();
+}
+function tickRefresh(){
+  const b=$('#refresh');if(!b||S.loading)return;
+  const left=Math.ceil((S.nextRefresh-Date.now())/1000);
+  b.textContent=left>0&&!S.demo?`Обновить через ${left} с`:'Обновить';
+}
+setInterval(tickRefresh,1000);
+function bindTable(){
+  document.querySelectorAll('th[data-s]').forEach(t=>t.onclick=()=>{const k=t.dataset.s;S.sort=S.sort.k===k?{k,dir:-S.sort.dir}:{k,dir:k==='name'?1:-1};render();});
+  document.querySelectorAll('tr[data-acc]').forEach(r=>r.onclick=()=>{const a=S.data.accounts.find(a=>String(a.id)===r.dataset.acc);if(a)openDrawer(a);else toast('Этого аккаунта нет в вашем Facebook-токене — есть только данные Binom.');});
+}
+function bindOnboarding(){
+  $('#obsave').onclick=()=>saveToken($('#obin').value,$('#oberr'),$('#obsave'));
+  $('#obin').onkeydown=e=>{if(e.key==='Enter')$('#obsave').click();};
+  $('#obdemo').onclick=()=>{S.demo=true;load(false);};
+}
+
+async function saveToken(val,errEl,btn){
+  errEl.textContent='';btn.disabled=true;btn.textContent='Проверяю…';
+  try{
+    const r=await fetch('/api/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:val})});
+    const j=await r.json().catch(()=>({error:'Сервер ответил не так, как ожидалось. Остановите программу (Ctrl+C), запустите node server.js заново и обновите страницу (Ctrl+F5).'}));if(!r.ok)throw new Error(j.error||'Ошибка');
+    LS.set('fbtoken',String(val).trim());S.tok=j;S.demo=false;S.bstats=null;await loadBinomStatus();if($('#tokdlg').open)$('#tokdlg').close();S.data=null;S.err=null;S.bd=null;render();return;
+  }catch(e){errEl.textContent=e.message;}
+  btn.disabled=false;btn.textContent='Проверить и сохранить';
+}
+function tokInfo(){
+  const t=S.tok;if(!t||!t.has)return '<p style="color:var(--ink2)">Токен не задан.</p>';
+  const exp=t.expiresAt?new Date(t.expiresAt*1000).toLocaleDateString('ru'):'бессрочный';
+  const need=['ads_read','business_management'].filter(s=>!(t.scopes||[]).includes(s));
+  return `<p style="margin:0 0 6px"><span class="num">${esc(t.masked)}</span> · ${t.valid?'<b style="color:var(--ok)">действует</b>':'<b style="color:var(--bad)">недействителен</b>'}${t.name?' · '+esc(t.name):''}</p>
+   <p style="margin:0 0 6px;color:var(--ink2)">Срок: <b>${exp}</b></p>
+   <div class="tags">${(t.scopes||[]).map(s=>`<span>${esc(s)}</span>`).join('')}</div>
+   ${need.length?`<div class="err">Не хватает прав: ${need.join(', ')}. Получите токен заново с этими правами.</div>`:''}${t.error?`<div class="err">${esc(t.error)}</div>`:''}`;
+}
+function openTok(){$('#tokinfo').innerHTML=tokInfo();$('#tokin').value='';$('#tokerr').textContent='';$('#tokdlg').showModal();}
+$('#tokchip').onclick=openTok;
+$('#tokclose').onclick=()=>$('#tokdlg').close();
+$('#toksave').onclick=()=>saveToken($('#tokin').value,$('#tokerr'),$('#toksave'));
+$('#tokin').onkeydown=e=>{if(e.key==='Enter')$('#toksave').click();};
+$('#tokdel').onclick=async()=>{if(!confirm('Удалить сохранённый токен? Данные перестанут загружаться.'))return;LS.del('fbtoken');S.tok={has:false};S.data=null;S.demo=false;S.bstats=null;$('#tokdlg').close();render();};
+
+/* ---------- диалог Binom ---------- */
+function openBinom(){
+  const b=S.binom||{};
+  $('#binfo').innerHTML=b.has&&!b.demo?`<p style="margin:0 0 8px"><span class="num">${esc(b.masked)}</span> · <b style="color:var(--ok)">подключён</b> · ${esc(b.url)}</p><p style="margin:0 0 8px;color:var(--ink2);font-size:12.5px">Оставьте поле ключа пустым, чтобы сменить только адрес или валюту.</p>`:'<p style="color:var(--ink2)">Подключите трекер, чтобы видеть клики, лиды, доход и ROI рядом со спендом Facebook.</p>';
+  $('#burl').value=b.has&&!b.demo?b.url:'';$('#bkey').value='';$('#bcur').value=b.currency||'USD';$('#btok').value=b.tokenIdx||15;$('#berrmsg').textContent='';
+  $('#bdlg').showModal();
+}
+$('#binomchip').onclick=openBinom;
+$('#bclose').onclick=()=>$('#bdlg').close();
+$('#bsave').onclick=async()=>{
+  const btn=$('#bsave'),err=$('#berrmsg');err.textContent='';btn.disabled=true;btn.textContent='Проверяю…';
+  try{
+    const r=await fetch('/api/binom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('#burl').value,key:$('#bkey').value,currency:$('#bcur').value,tokenIdx:$('#btok').value})});
+    const j=await r.json().catch(()=>({error:'Сервер ответил не так, как ожидалось. Скорее всего, запущена старая версия: остановите программу (Ctrl+C), запустите node server.js заново и обновите страницу (Ctrl+F5).'}));if(!r.ok)throw new Error(j.error||'Ошибка');
+    {let old=null;try{old=JSON.parse(LS.get('binomcfg')||'null');}catch{}LS.set('binomcfg',JSON.stringify({url:j.url,key:$('#bkey').value.trim()||(old&&old.key)||'',currency:j.currency,tokenIdx:j.tokenIdx}));}
+    S.demo=false;S.binom=j;S.bmap=await (await fetch('/api/binom/map')).json();$('#bdlg').close();
+    if(S.data){await loadBinomStats(true);render();toast('Binom подключён. Привяжите кампании Binom к аккаунтам: откройте аккаунт в таблице.');}
+    else render();
+  }catch(e){err.textContent=e.message;}
+  btn.disabled=false;btn.textContent='Проверить и сохранить';
+};
+$('#bdel').onclick=async()=>{if(!confirm('Отключить Binom? Ключ будет удалён из этого браузера.'))return;LS.del('binomcfg');S.binom={has:false};S.bstats=null;S.berr=null;$('#bdlg').close();render();};
+
+/* ---------- привязка кампаний Binom к аккаунту ---------- */
+function bmapHtml(a){
+  const sel=new Set((S.bmap[a.id]||[]).map(String));
+  const camps=S.bstats.campaigns.slice().sort((x,y)=>(sel.has(y.id)-sel.has(x.id))||y.clicks-x.clicks);
+  const b=a.b,d=discOf(a),r=roiOf(a);
+  return `<div class="sec-h"><h2>Binom</h2><span>${b?(b.auto?'сопоставлен автоматически по токену T'+((S.bstats.auto||{}).token||15):'привязано кампаний: '+b.n):'не найден в Binom'}</span></div>
+  ${b?`<div class="facts" style="margin-top:0"><div><label>Клики Binom · FB по ссылке</label><b>${nf(b.clicks)} · ${nf(a.m.cur.lclicks)}</b></div><div><label>Расхождение</label><b class="${d!=null&&Math.abs(d)>25?'warnc':''}">${d==null?'—':(d>0?'+':'')+nf(d,0)+'%'}</b></div><div><label>Лиды · доход</label><b>${nf(b.leads)} · ${money(b.revenue,S.binom.currency)}</b></div><div><label>ROI</label><b>${r==null?'— (другая валюта)':(r>0?'+':'')+nf(r,0)+'%'}</b></div></div>`:''}
+  <p style="color:var(--ink2);font-size:12.5px;margin:6px 0 0">${b&&b.auto?'Данные взяты по ID аккаунта из токена Binom, ручная привязка не нужна.':'По токену ID этого аккаунта в Binom не нашёлся. Можно привязать кампании вручную: отметьте те, трафик которых идёт из этого аккаунта.'} Расхождение кликов в Binom обычно ниже, чем в FB: часть кликов не доходит до трекера.</p>
+  <input class="search" id="bq" placeholder="Найти кампанию Binom" style="width:100%;margin-top:8px" aria-label="Поиск кампании Binom">
+  <div class="mapbox" id="bbox">${camps.length?camps.map(c=>`<label data-n="${esc((c.name+' '+c.id).toLowerCase())}"><input type="checkbox" value="${esc(c.id)}" ${sel.has(c.id)?'checked':''}><span>${esc(c.name)} <small>#${esc(c.id)}</small></span><small>${nf(c.clicks)} кл.</small></label>`).join(''):'<div style="padding:12px;color:var(--ink2)">В Binom нет кампаний за этот период.</div>'}</div>
+  <button class="btn" id="bmapsave" type="button">Сохранить привязку</button>`;
+}
+function bindMap(a){
+  const q=$('#bq');if(q)q.oninput=()=>{const t=q.value.toLowerCase();document.querySelectorAll('#bbox label').forEach(l=>l.style.display=l.dataset.n.includes(t)?'':'none');};
+  const sv=$('#bmapsave');if(!sv)return;
+  sv.onclick=async()=>{
+    const ids=[...document.querySelectorAll('#bbox input:checked')].map(i=>i.value);
+    if(S.demo){S.bmap[a.id]=ids;}
+    else{try{const r=await fetch('/api/binom/map',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:a.id,campaigns:ids})});const j=await r.json();if(!r.ok)throw new Error(j.error);S.bmap=j;}catch(e){toast('Не удалось сохранить: '+e.message);return;}}
+    render();openDrawer(a);toast('Привязка сохранена');
+  };
+}
+
+async function openDrawer(a){
+  if(!a)return;const st=STATUS[a.status]||['Статус '+a.status,'warn'],m=a.m.cur,dr=$('#drawer');
+  dr.innerHTML=`<button class="x" type="button" id="dx">Закрыть</button><h3>${esc(a.name)}</h3><div class="num" style="color:var(--ink3)">act_${esc(a.id)} · ${esc(a.bmName)}</div>
+  <p><span class="st ${st[1]}">${esc(st[0])}</span> ${REASON[a.reason]?'<span style="color:var(--ink2)">'+esc(REASON[a.reason])+'</span>':''}</p>
+  <div class="facts">
+   <div><label>Спенд за период</label><b>${money(m.spend,a.cur)}</b></div><div><label>Потрачено всего</label><b>${money(a.spent,a.cur)}</b></div>
+   <div><label>Лимит аккаунта</label><b>${a.cap>0?money(a.cap,a.cur):'нет'}</b></div><div><label>К оплате</label><b>${a.balance>0?money(a.balance,a.cur):'—'}</b></div>
+   <div><label>Валюта</label><b>${esc(a.cur)}</b></div><div><label>Часовой пояс</label><b>${esc(a.tz||'—')}</b></div>
+   <div><label>Лиды · CPL</label><b>${nf(m.leads)} · ${cpl(m)==null?'—':money(cpl(m),a.cur)}</b></div><div><label>CPM · CTR</label><b>${cpm(m)==null?'—':money(cpm(m),a.cur)} · ${pct(ctr(m))}</b></div></div>
+  ${hasB()?bmapHtml(a):''}
+  <div class="sec-h" style="margin-top:18px"><h2>Кампании Facebook за период</h2></div><div id="camps"><div class="skel" style="margin:8px 0"></div><div class="skel" style="margin:8px 0"></div></div>`;
+  dr.classList.add('open');$('#scrim').classList.add('open');$('#dx').onclick=closeDrawer;$('#dx').focus();
+  if(hasB())bindMap(a);
+  try{
+    const r=await fetch(`/api/campaigns?account=${encodeURIComponent(a.id)}&period=${S.period}${S.demo?'&demo=1':''}`),j=await r.json();
+    if(j.error)throw new Error(j.error);
+    $('#camps').innerHTML=j.campaigns.length?`<div class="card tablewrap"><table style="min-width:0"><thead><tr><th class="l">Кампания</th><th>Спенд</th><th>Лиды</th><th>CPL</th><th>CTR</th></tr></thead><tbody>${j.campaigns.map(c=>`<tr style="cursor:default"><td class="l" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</td><td class="num">${money(c.spend,a.cur)}</td><td class="num">${nf(c.leads)}</td><td class="num">${c.leads?money(c.spend/c.leads,a.cur):'—'}</td><td class="num">${c.imp?pct(c.clicks/c.imp*100):'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div style="color:var(--ink2)">В этом периоде у аккаунта не было расходов по кампаниям.</div>';
+  }catch(e){$('#camps').innerHTML=`<div class="err">${esc(e.message)}</div>`;}
+}
+function closeDrawer(){$('#drawer').classList.remove('open');$('#scrim').classList.remove('open');}
+$('#scrim').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+
+/* ---------- Экспорт спендов ---------- */
+const EX_DEV={iphone:'iPhone',ipad:'iPad',ipod:'iPod',android_smartphone:'Android (смартфон)',android_tablet:'Android (планшет)',desktop:'Desktop',other:'Другое',unknown:'Неизвестно'};
+const EX_PUB={facebook:'Facebook',instagram:'Instagram',audience_network:'Audience Network',messenger:'Messenger',threads:'Threads',whatsapp:'WhatsApp',unknown:'Неизвестно'};
+const EX_POS={feed:'Лента',story:'Stories',reels:'Reels',facebook_reels:'Reels',instagram_reels:'Reels',instream_video:'In-stream видео',marketplace:'Marketplace',search:'Поиск',right_hand_column:'Правая колонка',an_classic:'Нативный/баннер',rewarded_video:'Видео с наградой',video_feeds:'Лента видео',instagram_explore:'Explore',instagram_explore_grid_home:'Explore (сетка)',instagram_profile_feed:'Лента профиля',instagram_search:'Поиск',instagram_stories:'Stories',facebook_stories:'Stories',messenger_inbox:'Inbox',messenger_stories:'Stories',biz_disco_feed:'Лента (Business)',facebook_profile_feed:'Лента профиля',profile_feed:'Лента профиля',threads_stream:'Лента Threads',unknown:'Неизвестно'};
+const EX_GROUPS=[['none','По аккаунтам (итого)'],['device','По устройствам (iPhone / Android…)'],['placement','По плейсментам'],['device_placement','Устройство × плейсмент']];
+const exDef=()=>{const t=new Date(),u=ymd(t),f=new Date(t);f.setDate(t.getDate()-6);return {since:ymd(f),until:u,group:'device',daily:false,merge:false,dec:'ru',rows:null,errors:[],range:null,partial:false,loading:false,err:null,sk:'spend',sd:-1,meta:null};};
+function exMeta(r){return [r.date||'',r.device,r.pub,r.pos];}
+function exDerive(m){return {cpc:m.clicks>0?m.spend/m.clicks:null,ctr:m.imp>0?m.clicks/m.imp*100:null,cpm:m.imp>0?m.spend/m.imp*1000:null,cpcl:m.lclicks>0?m.spend/m.lclicks:null,cpl:m.leads>0?m.spend/m.leads:null};}
+function exRows(){
+  const E=S.ex;if(!E.rows)return [];
+  let rows=E.rows.map(r=>({...r}));
+  if(E.merge){const mp=new Map();for(const r of rows){const k=[r.cur,r.date,r.device,r.pub,r.pos].join('|');let o=mp.get(k);if(!o){o={id:'',name:'Все аккаунты',bm:'',cur:r.cur,date:r.date,device:r.device,pub:r.pub,pos:r.pos,spend:0,imp:0,clicks:0,lclicks:0,leads:0,purch:0,rev:0,n:0};mp.set(k,o);}for(const f of ['spend','imp','clicks','lclicks','leads','purch','rev'])o[f]+=r[f];o.n++;}rows=[...mp.values()];}
+  for(const r of rows)Object.assign(r,exDerive(r));
+  const k=E.sk,d=E.sd,val=r=>({name:(r.name||'').toLowerCase(),bm:(r.bm||'').toLowerCase(),date:r.date||'',device:EX_DEV[r.device]||r.device||'',place:((EX_PUB[r.pub]||r.pub||'')+(EX_POS[r.pos]||r.pos||'')),cur:r.cur})[k]??r[k]??-1;
+  rows.sort((a,b)=>{const x=val(a),y=val(b);const xn=x==null?-1e18:x,yn=y==null?-1e18:y;return (xn<yn?-1:xn>yn?1:0)*d;});
+  return rows;
+}
+function exCols(){
+  const E=S.ex,g=E.group,c=[];
+  if(!E.merge){c.push(['name','Аккаунт','l'],['bm','BM','l']);}
+  if(E.daily)c.push(['date','Дата','l']);
+  if(g==='device'||g==='device_placement')c.push(['device','Устройство','l']);
+  if(g==='placement'||g==='device_placement')c.push(['pub','Площадка','l'],['pos','Плейсмент','l']);
+  c.push(['cur','Валюта','l'],['spend','Спенд'],['imp','Показы'],['clicks','Клики'],['lclicks','Клики (ссылка)'],['cpc','CPC'],['cpcl','CPC (ссылка)'],['ctr','CTR'],['cpm','CPM'],['leads','Лиды'],['cpl','CPL']);
+  return c;
+}
+function exCell(r,k,csv){
+  const dec=S.ex.dec;
+  const num=(v,d)=>v==null?'':(csv?(dec==='ru'?String(+v.toFixed(d)).replace('.',','):String(+v.toFixed(d))):nf(v,d));
+  switch(k){
+    case 'name':return r.name||('act_'+r.id);
+    case 'bm':return r.bm||'';
+    case 'date':return r.date||'';
+    case 'device':return EX_DEV[r.device]||r.device||'';
+    case 'pub':return EX_PUB[r.pub]||r.pub||'';
+    case 'pos':return EX_POS[r.pos]||r.pos||'';
+    case 'cur':return r.cur||'';
+    case 'spend':case 'cpc':case 'cpcl':case 'cpm':case 'cpl':return r[k]==null?(csv?'':'—'):num(r[k],2);
+    case 'ctr':return r.ctr==null?(csv?'':'—'):num(r.ctr,2)+(csv?'':'%');
+    default:return num(r[k]||0,0);
+  }
+}
+async function exRun(){
+  const E=S.ex;E.err=null;
+  if(!E.since||!E.until||E.since>E.until){E.err='Проверьте даты периода';render();return;}
+  const list=accs();if(!list.length){E.err='В выбранной области нет аккаунтов';render();return;}
+  E.loading=true;E.rows=null;render();
+  try{
+    const r=await fetch('/api/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({since:E.since,until:E.until,group:E.group,daily:E.daily,demo:!!S.demo,accounts:list.map(a=>({id:a.id,name:a.name,cur:a.cur,bm:a.bmName}))})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    E.rows=j.rows;E.errors=j.errors||[];E.range=j.range;E.partial=!!j.partial;E.meta={total:j.total,done:j.done,n:list.length};
+  }catch(e){E.err=e.message;}
+  E.loading=false;render();
+}
+function exCsv(){
+  const rows=exRows(),cols=exCols(),sep=S.ex.dec==='ru'?';':',';
+  const q=v=>{v=String(v??'');return (v.includes(sep)||/["\n\r]/.test(v))?'"'+v.replace(/"/g,'""')+'"':v;};
+  const lines=[cols.map(c=>q(c[1])).join(sep)];
+  for(const r of rows)lines.push(cols.map(c=>q(exCell(r,c[0],true))).join(sep));
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='spend_'+S.ex.since+'_'+S.ex.until+(S.gb&&gbName()?'_'+gbName().replace(/[^\wа-яё-]+/gi,'_'):'')+'.csv';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function renderExportPage(v){
+  if(!S.ex)S.ex=exDef();
+  const E=S.ex,today=ymd(new Date()),list=accs();
+  const bmName=S.bm==='all'?'':((S.data.businesses.find(b=>b.id===S.bm)||{}).name||'');
+  const scope=[gbName()?'пачка «'+gbName()+'»':'',bmName?'BM «'+bmName+'»':''].filter(Boolean).join(', ')||'все аккаунты';
+  const qk=(n,k)=>`<button type="button" class="chip" data-exq="${k}">${n}</button>`;
+  let h=`<div class="top"><h1>Экспорт спендов</h1></div>
+  <div class="card panel" style="padding:16px;display:flex;flex-direction:column;gap:14px">
+    <div class="pprow" style="flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)">С<input type="date" id="exs" value="${E.since}" max="${today}" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit"></label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)">По<input type="date" id="exu" value="${E.until}" max="${today}" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit"></label>
+      <div class="filters">${qk('Вчера','y')}${qk('7 дн.','7')}${qk('30 дн.','30')}${qk('Этот месяц','m')}${qk('Прошлый месяц','pm')}${qk('Максимум (37 мес.)','max')}</div>
+    </div>
+    <div class="pprow" style="flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)">Разрез<select class="sel" id="exg">${EX_GROUPS.map(([k,n])=>`<option value="${k}" ${E.group===k?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label style="display:flex;flex-direction:row;gap:6px;align-items:center;padding-bottom:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="exd" ${E.daily?'checked':''}> по дням</label>
+      <label style="display:flex;flex-direction:row;gap:6px;align-items:center;padding-bottom:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="exm" ${E.merge?'checked':''}> сводно по всем аккаунтам</label>
+    </div>
+    <div style="color:var(--ink2);font-size:13px">Аккаунтов в выгрузке: <b>${list.length}</b> · ${esc(scope)}. Область меняется выбором пачки и BM слева. Метрики: спенд, показы, клики, CPC, CTR, CPM, лиды, CPL.</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="exgo" type="button" ${E.loading?'disabled':''}>${E.loading?'Загружаю из Meta…':'Сформировать'}</button>
+      ${E.rows&&E.rows.length?`<button class="btn ghost" id="excsv" type="button">Скачать CSV</button><select class="sel" id="exdec" title="Формат чисел и разделитель"><option value="ru" ${E.dec==='ru'?'selected':''}>Excel (RU): «;» и запятая</option><option value="en" ${E.dec==='en'?'selected':''}>Стандарт: «,» и точка</option></select>`:''}</div>
+    ${E.err?`<div class="demo-banner bad" style="margin:0">${esc(E.err)}</div>`:''}
+  </div>`;
+  if(E.loading)h+=`<div class="card empty" style="margin-top:14px"><h2>Собираю данные по ${list.length} акк.</h2><p style="color:var(--ink2)">Большой период и разбивка по дням могут занять пару минут. Не обновляйте страницу.</p></div>`;
+  else if(E.rows){
+    if(E.range&&E.range.clamped)h+=`<div class="demo-banner" style="margin-top:14px">Период ограничен возможностями Meta (не дальше 37 месяцев назад и не позже сегодня): ${esc(E.range.since)} — ${esc(E.range.until)}.</div>`;
+    if(E.partial)h+=`<div class="demo-banner bad" style="margin-top:14px">Выгрузка прервана лимитом Meta или ошибкой, обработано ${E.meta?E.meta.done:'?'} из ${E.meta?E.meta.total:'?'} акк. Подождите и повторите.</div>`;
+    if(E.errors.length)h+=`<div class="demo-banner" style="margin-top:14px">Не удалось получить ${E.errors.length} акк.: ${E.errors.slice(0,5).map(e=>esc((e.name||e.id)+' ('+e.title+')')).join('; ')}${E.errors.length>5?'…':''}</div>`;
+    const rows=exRows(),cols=exCols();
+    if(!rows.length)h+=`<div class="card empty" style="margin-top:14px"><h2>Данных за период нет</h2><p style="color:var(--ink2)">Нет спенда у выбранных аккаунтов за ${esc(E.since)} — ${esc(E.until)}.</p></div>`;
+    else{
+      const MAXR=1500,shown=rows.slice(0,MAXR);
+      const th=c=>`<th class="${c[2]||''}" data-exs="${c[0]}" ${E.sk===c[0]?`aria-sort="${E.sd>0?'ascending':'descending'}"`:''}>${c[1]}${E.sk===c[0]?(E.sd>0?' ↑':' ↓'):''}</th>`;
+      let t=`<table style="min-width:${cols.length*100}px"><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>`;
+      for(const r of shown)t+=`<tr>${cols.map(c=>`<td class="${c[2]==='l'?'l':'num'}">${esc(exCell(r,c[0]))}</td>`).join('')}</tr>`;
+      t+='</tbody>';
+      const byCur={};for(const r of rows){const o=byCur[r.cur]||(byCur[r.cur]={spend:0,imp:0,clicks:0,lclicks:0,leads:0});for(const f of Object.keys(o))o[f]+=r[f]||0;}
+      t+='</table>';
+      const tot=Object.entries(byCur).map(([cur,o])=>{Object.assign(o,exDerive(o));return `<div class="card kpi" style="min-width:240px"><label>Итого · ${esc(cur)}</label><div class="v">${nf(o.spend,2)}</div><div class="s">показы ${nf(o.imp)} · клики ${nf(o.clicks)} · CPC ${o.cpc==null?'—':nf(o.cpc,2)} · CTR ${o.ctr==null?'—':nf(o.ctr,2)+'%'} · CPM ${o.cpm==null?'—':nf(o.cpm,2)} · лиды ${nf(o.leads)} · CPL ${o.cpl==null?'—':nf(o.cpl,2)}</div></div>`;}).join('');
+      h+=`<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px">${tot}</div>`;
+      h+=`<section style="margin-top:14px"><div class="sec-h"><h2>Результат</h2><span>${rows.length} строк · ${esc(E.range?E.range.since:E.since)} — ${esc(E.range?E.range.until:E.until)}${rows.length>MAXR?` · на экране первые ${MAXR}, в CSV все`:''}</span></div><div class="card tablewrap">${t}</div></section>`;
+    }
+  }
+  v.innerHTML=h;
+  const g=id=>document.getElementById(id);
+  g('exs').onchange=e=>{E.since=e.target.value;};g('exu').onchange=e=>{E.until=e.target.value;};
+  g('exg').onchange=e=>{E.group=e.target.value;if(E.rows){E.rows=null;E.errors=[];}render();};
+  g('exd').onchange=e=>{E.daily=e.target.checked;if(E.rows){E.rows=null;E.errors=[];}render();};
+  g('exm').onchange=e=>{E.merge=e.target.checked;if(E.rows)render();};
+  g('exgo').onclick=exRun;
+  const cs=g('excsv');if(cs)cs.onclick=exCsv;
+  const dc=g('exdec');if(dc)dc.onchange=e=>{E.dec=e.target.value;};
+  v.querySelectorAll('[data-exq]').forEach(b=>b.onclick=()=>{
+    const t=new Date(),k=b.dataset.exq;let f,u=new Date(t);
+    if(k==='y'){f=new Date(t);f.setDate(t.getDate()-1);u=new Date(f);}
+    else if(k==='7'){f=new Date(t);f.setDate(t.getDate()-6);}
+    else if(k==='30'){f=new Date(t);f.setDate(t.getDate()-29);}
+    else if(k==='m'){f=new Date(t.getFullYear(),t.getMonth(),1);}
+    else if(k==='pm'){f=new Date(t.getFullYear(),t.getMonth()-1,1);u=new Date(t.getFullYear(),t.getMonth(),0);}
+    else{f=new Date(t);f.setMonth(t.getMonth()-37);f.setDate(f.getDate()+2);}
+    E.since=ymd(f);E.until=ymd(u);if(k==='max'&&E.daily){E.daily=false;toast('За максимальный период «по дням» выключено: Meta даёт дни не дальше 366 дн.');}
+    render();
+  });
+  v.querySelectorAll('th[data-exs]').forEach(t=>t.onclick=()=>{const k=t.dataset.exs;E.sd=E.sk===k?-E.sd:-1;E.sk=k;render();});
+}
+/* ---------- Пачки аккаунтов ---------- */
+function parseIds(t){const o=[],seen=new Set();for(const x of String(t||'').split(/[\s,;]+/)){const id=x.replace(/^act_/i,'').trim();if(/^\d{5,}$/.test(id)&&!seen.has(id)){seen.add(id);o.push(id);}}return o;}
+async function loadBatches(){try{const j=await (await fetch('/api/batches')).json();S.batches=Array.isArray(j)?j:[];}catch{S.batches=[];}}
+async function saveBatches(){try{const r=await fetch('/api/batches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S.batches)});if(!r.ok)throw 0;}catch{toast('Не удалось сохранить пачки');}}
+const bkey=b=>b.id+'|'+S.period+'|'+b.ids.join(',');
+async function loadBatch(force){
+  const b=S.batches.find(x=>x.id===S.bsel2);if(!b||S.demo)return;
+  const key=bkey(b),old=S.bd&&S.bd.key===key?S.bd.data:null;
+  if(S.bd&&S.bd.key===key&&S.bd.loading)return;
+  S.bd={key,loading:true,err:null,data:old};render();
+  try{
+    const r=await fetch('/api/accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:b.ids,period:S.period,force:!!force})});
+    const j=await r.json().catch(()=>({error:'Сервер вернул не-JSON ответ. Перезапустите node server.js.'}));
+    if(r.status===401)throw {info:{title:'Нет токена',hint:'Подключите токен Meta.'}};
+    if(!r.ok||j.error){const info=j.info||{title:'Не удалось загрузить пачку',hint:'',text:j.error};if(j.retryAt)info.hint=(info.hint?info.hint+' ':'')+'Повторить можно после '+clock(j.retryAt)+'.';throw {info};}
+    j.accounts.forEach(a=>enrich(a,j.ranges));
+    if(S.binom&&S.binom.has)await loadBinomStats(force);
+    S.bd={key,loading:false,err:null,data:j};
+    if(j.throttled)toast(`Данные свежие. Обновить можно через ${j.retryIn} с.`);
+  }catch(e){S.bd={key,loading:false,err:e.info||{title:'Не удалось загрузить пачку',hint:'Проверьте, что сервер запущен (node server.js).',text:e.message},data:old};}
+  render();
+}
+async function loadBatchLive(force){
+  if(S.blload)return;
+  const D=S.demo?S.data:(S.bd&&S.bd.data);if(!D)return;
+  const cur=S.batches.find(b=>b.id===S.bsel2);if(!cur)return;
+  const ids=new Set(cur.ids.map(String));
+  const sc=D.accounts.filter(a=>ids.has(String(a.id))&&a.status===1);
+  if(!sc.length)return;
+  if(force)sc.forEach(a=>S.blTried.delete(String(a.id)));
+  sc.forEach(a=>S.blTried.add(String(a.id)));
+  S.blload=true;S.blerr=null;if(S.page==='batches')render();
+  try{
+    for(let i=0;i<sc.length;i+=40){
+      const part=sc.slice(i,i+40);
+      const r=await fetch(`/api/live?accounts=${part.map(a=>a.id+':'+a.cur).join(',')}${force?'&force=1':''}${S.demo?'&demo=1':''}`);
+      const j=await r.json().catch(()=>({error:'Сервер вернул не-JSON ответ.'}));
+      if(!r.ok||j.error)throw new Error(j.error||'Ошибка');
+      S.live=Object.assign(S.live||{},j.accounts);S.liveT=j.updated;
+    }
+  }catch(e){S.blerr=e.message;}
+  S.blload=false;if(S.page==='batches')render();
+}
+function batchLiveRows(a,nc){
+  if(!S.bopen.has(String(a.id)))return '';
+  const ex=n=>n>0?`<td colspan="${n}"></td>`:'';
+  const msg=t=>`<tr class="sub"><td colspan="${nc}" style="padding-left:34px;color:var(--ink2)">${t}</td></tr>`;
+  if(a.status!==1)return msg('Аккаунт не активен — кампании не проверялись.');
+  const d=S.live&&S.live[a.id];
+  if(!d)return msg(S.blload?'Загружаю кампании…':(S.blerr?'Не удалось загрузить: '+esc(S.blerr):'Нет данных по кампаниям.'));
+  if(d.error)return msg('Ошибка: '+esc(d.error));
+  const cs=d.campaigns||[];
+  if(!cs.length)return msg('Кампаний нет.');
+  let t='';
+  for(const c of cs){
+    const i=campInfo(c),open=S.lopen.has(c.id);
+    t+=`<tr class="sub" data-bcamp="${esc(c.id)}" style="cursor:pointer"><td class="acc" style="padding-left:34px">${tog(c.status==='ACTIVE')} <b>${open?'▾':'▸'} ${esc(c.name)}</b><small>кампания · ${esc(c.id)}${i.why?' · <span class="st-inline warn">'+esc(i.why)+'</span>':''}</small></td><td class="l"><small>группы ${i.onSets} / ${i.sets} · объявл. ${i.onAds} / ${i.ads}</small></td><td class="l">${i.cls==='issue'?'<span class="st warn">Не крутится</span>':effB(i.cls==='run'?'ACTIVE':c.eff)}</td>${ex(nc-3)}</tr>`;
+    if(open)for(const s of c.adsets||[]){
+      t+=`<tr class="sub"><td class="acc" style="padding-left:62px">${tog(s.status==='ACTIVE')} <b>${esc(s.name)}</b><small>группа · ${esc(s.id)}</small></td><td class="l"><small>объявл. ${(s.ads||[]).filter(x=>x.status==='ACTIVE').length} / ${(s.ads||[]).length}</small></td><td class="l">${effB(s.eff)}</td>${ex(nc-3)}</tr>`;
+      for(const ad of s.ads||[])t+=`<tr class="sub2"><td class="acc" style="padding-left:90px">${tog(ad.status==='ACTIVE')} <span>${esc(ad.name)}</span><small>объявление · ${esc(ad.id)}</small></td><td></td><td class="l">${effB(ad.eff)}</td>${ex(nc-3)}</tr>`;
+    }
+  }
+  return t;
+}
+const tagOf=b=>String(b.tag||'').trim();
+function batchTags(){const m=new Map();S.batches.forEach(b=>{const t=tagOf(b);m.set(t,(m.get(t)||0)+1);});return [...m.entries()].sort((a,b)=>!a[0]?1:!b[0]?-1:a[0].localeCompare(b[0],'ru',{numeric:true}));}
+function setBtag(t){S.btag=t;try{localStorage.setItem('btag',t);}catch{}}
+function renderBatchesPage(v){
+  const tags=batchTags();
+  const sb=S.batches.find(b=>b.id===S.bsel2);
+  if(sb&&tagOf(sb)!==S.btag)S.btag=tagOf(sb);
+  if(!tags.some(t=>t[0]===S.btag))S.btag=tags.length?tags[0][0]:'';
+  const bl=S.batches.filter(b=>tagOf(b)===S.btag);
+  if(S.bsel2!=='new'&&!bl.find(b=>b.id===S.bsel2))S.bsel2=bl.length?bl[0].id:'new';
+  const cur=bl.find(b=>b.id===S.bsel2)||null;
+  const bst=!S.demo&&cur&&S.bd&&S.bd.key===bkey(cur)?S.bd:null;
+  const D=S.demo?S.data:(bst?bst.data:null);
+  const bBusy=S.demo?S.loading:!!(bst&&bst.loading);
+  let h=`<div class="top"><h1>Пачки</h1>
+    ${tags.length?`<div class="seg" role="group" aria-label="Тег">${tags.map(([t,n])=>`<button type="button" data-btag="${esc(t)}" aria-pressed="${S.btag===t}" title="${n} пач.">${t?esc(t):'Без тега'}</button>`).join('')}</div>`:''}
+    <div class="seg" role="group" aria-label="Период">${periodBtns('data-bpp')}</div>
+    <button class="btn ghost" id="bprefresh" type="button" ${bBusy?'disabled':''}>${bBusy?'Обновляю…':'Обновить'}</button></div>
+    <div class="card panel" style="padding:12px;margin-bottom:14px"><div class="bl-head"><input type="search" id="bsearch" placeholder="Поиск пачки…" value="${esc(S.bq2)}" autocomplete="off"><label style="display:flex;gap:6px;align-items:center;color:var(--ink2)"><input type="checkbox" id="ball"> все</label><button class="btn ghost" id="bdelsel" type="button" style="display:none"></button><button class="chip" type="button" data-bt="new" aria-pressed="${S.bsel2==='new'}">+ Новая пачка</button></div><div class="bl-list" id="blist"></div></div>`;
+  if(S.bsel2==='new'||(cur&&S.bedit)){
+    const isNew=S.bsel2==='new';
+    h+=`<div class="card panel" style="padding:16px"><div class="sec-h"><h2>${isNew?'Новая пачка':'Редактировать пачку'}</h2></div>
+      <div class="field"><input id="btagin" list="btaglist" placeholder="Тег (обязательно), например 251" value="${esc(isNew?(S.btag||''):tagOf(cur))}" maxlength="30" autocomplete="off" required style="max-width:240px"><datalist id="btaglist">${tags.filter(t=>t[0]).map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist></div>
+      <div class="field" style="margin-top:0"><input id="bname" placeholder="Название пачки" value="${isNew?'':esc(cur.name)}" autocomplete="off"></div>
+      <textarea id="bids" rows="9" style="width:100%;margin-top:8px;font-family:var(--mono);border:1px solid var(--line);border-radius:9px;padding:10px" placeholder="Список ID аккаунтов, по одному в строке (можно с act_)&#10;123123&#10;3424324&#10;4545">${isNew?'':esc(cur.ids.join('\n'))}</textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:10px"><button class="btn" id="bsave2" type="button">Сохранить</button>${!isNew?'<button class="btn ghost" id="bcancel" type="button">Отмена</button><button class="btn ghost" id="bdelete" type="button" style="margin-left:auto">Удалить пачку</button>':''}<span id="bcount" style="color:var(--ink2)"></span></div></div>`;
+    v.innerHTML=h;bindBatches(cur);return;
+  }
+  if(!cur){v.innerHTML=h;bindBatches(null);return;}
+  if(!D){
+    if(bst&&bst.err){h+=`<div class="card empty"><h2>Пачка не загрузилась</h2>${errBlock(bst.err)}<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="bretry" type="button">Повторить</button></div></div>`;v.innerHTML=h;bindBatches(cur);$('#bretry').onclick=()=>loadBatch(true);return;}
+    h+=`<div class="kpis">${'<div class="card kpi"><div class="skel" style="width:60%"></div><div class="skel" style="width:80%;height:26px;margin-top:10px"></div></div>'.repeat(4)}</div>`;
+    v.innerHTML=h;bindBatches(cur);
+    if(!bst&&!S.demo)setTimeout(()=>loadBatch(false),0);
+    return;
+  }
+  D.accounts.forEach(a=>{a.b=S.bstats?bagg(a):null;});
+  const byId=new Map(D.accounts.map(a=>[String(a.id),a]));
+  const items=cur.ids.map(id=>({id,a:byId.get(id)||null}));
+  const found=items.filter(x=>x.a),missing=items.filter(x=>!x.a);
+  const byCur={},byBm=new Map();
+  for(const x of found){
+    const a=x.a,m=a.m.cur,c=byCur[a.cur]||(byCur[a.cur]={spend:0,lclicks:0,n:0});c.spend+=m.spend;c.lclicks+=m.lclicks;c.n++;
+    const k=a.bmId||'personal',e=byBm.get(k)||{name:a.bmName,n:0,cur:{}};e.n++;e.cur[a.cur]=(e.cur[a.cur]||0)+m.spend;byBm.set(k,e);
+  }
+  const curs=Object.entries(byCur).sort((x,y)=>y[1].spend-x[1].spend);
+  const K=(l,val,s)=>`<div class="card kpi"><label>${l}</label><div class="v">${val}</div><div class="s">${s||''}</div></div>`;
+  h+=`<div class="sec-h"><h2>${esc(cur.name)}</h2><span><button class="btn ghost" id="bedit" type="button">Изменить</button></span></div><div class="kpis" style="grid-template-columns:repeat(${Math.min(6,2+Math.max(1,curs.length))},minmax(0,1fr))">`
+    +K('Аккаунтов найдено',found.length+' из '+items.length,missing.length?missing.length+' не найдено':'все найдены')
+    +K('Business Manager',byBm.size,'связей по аккаунтам')
+    +(curs.length?curs.map(([c,t])=>K('Спенд · '+c,money(t.spend,c),t.n+' акк. · клики FB '+nf(t.lclicks))).join(''):K('Спенд','—',''))
+    +`</div>`;
+  const hb=hasB();
+  const sorted=found.slice().sort((x,y)=>y.a.m.cur.spend-x.a.m.cur.spend);
+  h+=`<section><div class="sec-h"><h2>Аккаунты</h2><span>${found.length} · нажмите на аккаунт — кампании, группы и объявления (вкл/выкл)</span></div><div class="card tablewrap"><table style="min-width:${hb?900:700}px"><thead><tr><th class="l">Аккаунт</th><th class="l">BM</th><th class="l">Статус</th><th>Спенд</th><th>Клики FB</th>${hb?'<th>Клики Binom</th><th>Доход</th><th>ROI</th>':''}</tr></thead><tbody>`;
+  for(const x of sorted){
+    const a=x.a,st=STATUS[a.status]||['Статус '+a.status,'mute'],roi=roiOf(a);
+    h+=`<tr data-ba="${esc(a.id)}" style="cursor:pointer"><td class="acc">${tog(a.status===1)} <b>${S.bopen.has(String(a.id))?'▾':'▸'} ${esc(a.name)}</b><small>act_${esc(a.id)}</small></td><td class="l">${esc(a.bmName)}</td><td class="l">${esc(st[0])}</td><td class="num">${money(a.m.cur.spend,a.cur)}</td><td class="num">${nf(a.m.cur.lclicks)}</td>${hb?`<td class="num">${a.b?nf(a.b.clicks):'—'}</td><td class="num">${a.b?money(a.b.revenue,S.binom.currency):'—'}</td><td class="num">${roi==null?'—':pct(roi,0)}</td>`:''}</tr>`;
+    h+=batchLiveRows(a,hb?8:5);
+  }
+  h+=`</tbody></table></div></section>`;
+  if(missing.length)h+=`<section><div class="sec-h"><h2>Не загрузились (нет доступа или ошибка)</h2><span>${missing.length}</span></div><div class="card panel" style="padding:14px;font-family:var(--mono);word-break:break-all;color:var(--ink2)">${missing.map(x=>'act_'+esc(x.id)).join(', ')}</div></section>`;
+  if(D.errors&&D.errors.length)h+=`<section><div class="sec-h"><h2>Ошибки Meta</h2><span>${D.errors.length}</span></div><div class="card panel" style="padding:14px;color:var(--ink2)">${D.errors.slice(0,20).map(e=>`<div><b>${esc(e.bm)}</b>: ${esc(e.title||'ошибка')}${e.hint?'. '+esc(e.hint):''}</div>`).join('')}</div></section>`;
+  if(D.blocked)h=`<div class="demo-banner bad">Meta ограничила запросы до ${clock(D.blocked.until)}. Показаны сохранённые данные.</div>`+h;
+  v.innerHTML=h;bindBatches(cur);
+  if(!S.blload&&found.some(x=>x.a.status===1&&!(S.live&&S.live[x.a.id])&&!S.blTried.has(String(x.a.id))))setTimeout(()=>loadBatchLive(false),0);
+}
+function drawBList(){
+  const box=$('#blist');if(!box)return;
+  const q=S.bq2.trim().toLowerCase();
+  const vis=S.batches.filter(b=>tagOf(b)===S.btag&&(!q||b.name.toLowerCase().includes(q)));
+  const live=new Set(S.batches.map(b=>b.id));S.bchk.forEach(i=>{if(!live.has(i))S.bchk.delete(i);});
+  box.innerHTML=vis.length?vis.map(b=>`<div class="bl-row${S.bsel2===b.id?' sel':''}" data-row="${esc(b.id)}"><input type="checkbox" data-chk="${esc(b.id)}" ${S.bchk.has(b.id)?'checked':''}><span class="nm" title="${esc(b.name)}">${esc(b.name)}</span><span class="cn">${b.ids.length} акк.</span><button class="x" type="button" data-del="${esc(b.id)}" title="Удалить пачку">✕</button></div>`).join(''):`<div class="bl-empty">${S.batches.length?(q?'Ничего не найдено':'В этом теге пачек нет'):'Пачек пока нет'}</div>`;
+  const n=S.bchk.size,db=$('#bdelsel'),al=$('#ball');
+  if(db){db.style.display=n?'':'none';db.textContent='Удалить выбранные ('+n+')';}
+  if(al){al.checked=vis.length>0&&vis.every(b=>S.bchk.has(b.id));al.indeterminate=!al.checked&&vis.some(b=>S.bchk.has(b.id));}
+  box.querySelectorAll('[data-row]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-chk],[data-del]'))return;S.bsel2=r.dataset.row;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
+  box.querySelectorAll('[data-chk]').forEach(c=>c.onchange=()=>{c.checked?S.bchk.add(c.dataset.chk):S.bchk.delete(c.dataset.chk);drawBList();});
+  box.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const b=S.batches.find(y=>y.id===x.dataset.del);if(b)delBatches([b.id],'Удалить пачку «'+b.name+'»?');});
+}
+async function delBatches(ids,msg){
+  if(!ids.length||!confirm(msg))return;
+  const set=new Set(ids);
+  S.batches=S.batches.filter(b=>!set.has(b.id));ids.forEach(i=>S.bchk.delete(i));
+  if(set.has(S.bsel2)){S.bsel2='';S.bedit=false;}
+  await saveBatches();render();
+}
+function bindBatches(cur){
+  drawBList();
+  const bs=$('#bsearch');if(bs)bs.oninput=()=>{S.bq2=bs.value;drawBList();};
+  const ba=$('#ball');if(ba)ba.onchange=()=>{const q=S.bq2.trim().toLowerCase();S.batches.filter(b=>tagOf(b)===S.btag&&(!q||b.name.toLowerCase().includes(q))).forEach(b=>ba.checked?S.bchk.add(b.id):S.bchk.delete(b.id));drawBList();};
+  const bd=$('#bdelsel');if(bd)bd.onclick=()=>delBatches([...S.bchk],'Удалить выбранные пачки ('+S.bchk.size+')? Это нельзя отменить.');
+  document.querySelectorAll('[data-bpp]').forEach(b=>b.onclick=()=>{S.period=b.dataset.bpp;localStorage.setItem('period',S.period);if(S.demo)load(false);else{S.bstats=null;render();}});
+  const rf=$('#bprefresh');if(rf)rf.onclick=()=>{S.demo?load(true):loadBatch(true);loadBatchLive(true);};
+  document.querySelectorAll('tr[data-ba]').forEach(r=>r.onclick=()=>{const id=String(r.dataset.ba);S.bopen.has(id)?S.bopen.delete(id):S.bopen.add(id);render();});
+  document.querySelectorAll('tr[data-bcamp]').forEach(r=>r.onclick=()=>{const id=r.dataset.bcamp;S.lopen.has(id)?S.lopen.delete(id):S.lopen.add(id);render();});
+  document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.bsel2=b.dataset.bt;S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}render();});
+  document.querySelectorAll('[data-btag]').forEach(b=>b.onclick=()=>{setBtag(b.dataset.btag);S.bsel2='';S.bedit=false;S.bchk.clear();try{localStorage.removeItem('bsel2');}catch{}render();});
+  const ed=$('#bedit');if(ed)ed.onclick=()=>{S.bedit=true;render();};
+  const cn=$('#bcancel');if(cn)cn.onclick=()=>{S.bedit=false;render();};
+  const ta=$('#bids');
+  if(ta){const upd=()=>{$('#bcount').textContent='Распознано ID: '+parseIds(ta.value).length;};ta.oninput=upd;upd();}
+  const sv=$('#bsave2');
+  if(sv)sv.onclick=async()=>{
+    const ids=parseIds($('#bids').value);if(!ids.length){toast('Вставьте хотя бы один ID аккаунта');return;}
+    const tag=$('#btagin').value.trim();
+    if(!tag){toast('Укажите тег пачки (например 251)');$('#btagin').focus();return;}
+    const name=$('#bname').value.trim()||('Пачка '+(S.batches.length+1));
+    if(S.bsel2==='new'){const b={id:'b'+Date.now().toString(36),name,tag,ids};S.batches.push(b);S.bsel2=b.id;}
+    else{const b=S.batches.find(x=>x.id===S.bsel2);if(b){b.name=name;b.tag=tag;b.ids=ids;}}
+    setBtag(tag);
+    S.bedit=false;try{localStorage.setItem('bsel2',S.bsel2);}catch{}
+    await saveBatches();render();
+  };
+  const dl=$('#bdelete');
+  if(dl)dl.onclick=()=>delBatches([cur.id],'Удалить пачку «'+cur.name+'»?');
+}
+
+(async()=>{await legacyImport();await loadBatches();await loadToken();await loadBinomStatus();render();})();
+</script>
+</body>
+</html>
